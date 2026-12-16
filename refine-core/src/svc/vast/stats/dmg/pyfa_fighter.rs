@@ -13,7 +13,11 @@ use crate::{
     ud::{UItem, UItemId},
 };
 
-const FIRBOLG_I: AItemId = AItemId::from_i32(23059);
+const FIRBOLGS: [AItemId; 3] = [
+    AItemId::from_i32(23059), // Firbolg I
+    AItemId::from_i32(40558), // Firbolg II
+    AItemId::from_i32(83583), // Federation Navy Firbolg
+];
 
 pub(super) fn get_pyfa_fighter_damage(
     cseq_cache: &mut CseqCache,
@@ -37,7 +41,7 @@ pub(super) fn get_pyfa_fighter_damage(
         return None;
     }
     let base = fighter.get_r_item_base()?;
-    if base.aid != FIRBOLG_I || !base.is_light_fighter {
+    if !FIRBOLGS.contains(&base.aid) || !base.is_light_fighter {
         return None;
     }
     let r_data = &ctx.u_data.r_data;

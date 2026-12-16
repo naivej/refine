@@ -28,6 +28,7 @@ const TURRET: i32 = 6465;
 
 #[derive(Debug, Default)]
 struct FirbolgData {
+    variation: Option<i32>,
     slow_refuel: bool,
     faster_turret: bool,
 }
@@ -38,6 +39,14 @@ impl EveDataHandlerCore for FirbolgData {
     }
 
     fn get_data(&self) -> Result<EData, EveDataHandlerError> {
+        let fighter = self.variation.unwrap_or(FIRBOLG);
+        // Keep the engine witness focused on recall. Fold the All 5 specialization
+        // into the two multipliers here. The caller tests apply the actual skill.
+        let (missile, turret, multiplier) = match fighter {
+            40558 => (228.0, 124.5, 1.1),
+            83583 => (228.0, 124.5, 1.0),
+            _ => (207.0, 112.5, 1.0),
+        };
         let mut data = EData::new();
         for (group, category) in [(547, 6), (25, 6), (1652, 87), (645, 7), (257, 16), (273, 16)] {
             data.groups.data.push(EItemGroup {
@@ -48,7 +57,7 @@ impl EveDataHandlerCore for FirbolgData {
         for (item, group) in [
             (THANATOS, 547),
             (KESTREL, 25),
-            (FIRBOLG, 1652),
+            (fighter, 1652),
             (AMPLIFIER, 645),
             (GALLENTE_CARRIER, 257),
             (FIGHTERS, 273),
@@ -82,29 +91,29 @@ impl EveDataHandlerCore for FirbolgData {
             (THANATOS, 2367, 5.0),
             (KESTREL, 37, 325.0),
             (KESTREL, 552, 38.0),
-            (FIRBOLG, 182, f64::from(FIGHTERS)),
-            (FIRBOLG, 277, 1.0),
-            (FIRBOLG, 2125, 400.0),
-            (FIRBOLG, 2126, 70.0),
-            (FIRBOLG, 2127, 5.0),
-            (FIRBOLG, 2128, 5.5),
-            (FIRBOLG, 2130, 1.0),
-            (FIRBOLG, 2132, 207.0),
-            (FIRBOLG, 2149, 10000.0),
-            (FIRBOLG, 2157, 20000.0),
-            (FIRBOLG, 2182, 14000.0),
-            (FIRBOLG, 2212, 1.0),
-            (FIRBOLG, 2215, 6.0),
-            (FIRBOLG, 2226, 1.0),
-            (FIRBOLG, 2228, 112.5),
-            (FIRBOLG, 2231, 3.0),
-            (FIRBOLG, 2232, 5.5),
-            (FIRBOLG, 2233, if self.faster_turret { 3990.0 } else { 5000.0 }),
-            (FIRBOLG, 2234, 185.0),
-            (FIRBOLG, 2235, 105.0),
-            (FIRBOLG, 2236, 4000.0),
-            (FIRBOLG, 2237, 5000.0),
-            (FIRBOLG, 2426, 5000.0),
+            (fighter, 182, f64::from(FIGHTERS)),
+            (fighter, 277, 1.0),
+            (fighter, 2125, 400.0),
+            (fighter, 2126, 70.0),
+            (fighter, 2127, 5.0),
+            (fighter, 2128, 5.5),
+            (fighter, 2130, multiplier),
+            (fighter, 2132, missile),
+            (fighter, 2149, 10000.0),
+            (fighter, 2157, 20000.0),
+            (fighter, 2182, 14000.0),
+            (fighter, 2212, 1.0),
+            (fighter, 2215, 6.0),
+            (fighter, 2226, multiplier),
+            (fighter, 2228, turret),
+            (fighter, 2231, 3.0),
+            (fighter, 2232, 5.5),
+            (fighter, 2233, if self.faster_turret { 3990.0 } else { 5000.0 }),
+            (fighter, 2234, 185.0),
+            (fighter, 2235, 105.0),
+            (fighter, 2236, 4000.0),
+            (fighter, 2237, 5000.0),
+            (fighter, 2426, 5000.0),
             (AMPLIFIER, 1255, 20.5),
             (DRONE_INTERFACING, 292, 10.0),
             (FIGHTERS, 292, 5.0),
@@ -144,9 +153,9 @@ impl EveDataHandlerCore for FirbolgData {
             ));
         }
         for (item, id, category, duration, mods) in [
-            (FIRBOLG, MISSILES, 2, Some(2182), vec![]),
-            (FIRBOLG, MWD, 1, Some(2157), vec![]),
-            (FIRBOLG, TURRET, 2, Some(2233), vec![]),
+            (fighter, MISSILES, 2, Some(2182), vec![]),
+            (fighter, MWD, 1, Some(2157), vec![]),
+            (fighter, TURRET, 2, Some(2233), vec![]),
             (AMPLIFIER, 11, 0, None, vec![]),
             (AMPLIFIER, 16, 0, None, vec![]),
             (AMPLIFIER, 6556, 4, None, fighter_bonus(1255, 6).into()),
@@ -194,7 +203,7 @@ impl EveDataHandlerCore for FirbolgData {
                 disallow_lowsec: false,
             });
             data.item_abils.data.push(EItemAbil {
-                item_id: EItemId::from_i32(FIRBOLG),
+                item_id: EItemId::from_i32(fighter),
                 abil_id: id,
                 slot: EInt::from_i32(slot),
                 cooldown: None,
@@ -292,6 +301,35 @@ fn check_damage(case: &str, actual: [f64; 2], expected: [f64; 2]) {
             (actual - expected).abs() <= tolerance,
             "{case}: expected {expected}, got {actual}"
         );
+    }
+}
+
+#[test]
+fn firbolg_variations_share_recall_without_changing_other_light_fighters() {
+    let rearm = time_options(None, RearmMinion::OnFirstEmpty);
+    // Pyfa v2.70.1, six active fighters on an All 5 Thanatos. The last row is
+    // a synthetic non-Firbolg with identical timings to isolate the ID guard.
+    for (variation, expected) in [
+        (FIRBOLG, [401.4493778280543, 4492.96875]),
+        (40558, [487.7905825791855, 5452.734375]),
+        (83583, [443.4459841628959, 4957.03125]),
+        (23057, [397.8489352017937, 4492.96875]),
+    ] {
+        let data = FirbolgData {
+            variation: Some(variation),
+            ..FirbolgData::default()
+        };
+        let source = Src::new(&data.into(), None).unwrap();
+        let mut sol = SolOwned::new_with_pyfa_compatibility(&source);
+        let mut fit = create_fit(&mut sol, false);
+        let mut fighter = fit.add_fighter(ItemTypeId::from_i32(variation), MinionState::Engaging, None, None);
+        set_abilities(&mut fighter, &[MISSILES, TURRET]);
+        let damage = fighter
+            .stats()
+            .get_stat_dmg(rearm, StatCritOptions::Exclude, StatItemChargeOptions::Exclude)
+            .unwrap();
+        check_damage("squadron", damage_pair(damage), expected);
+        check_damage("fit", fit_damage(&mut fit, rearm), expected);
     }
 }
 
