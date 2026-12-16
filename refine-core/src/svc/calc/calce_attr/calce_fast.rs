@@ -372,9 +372,7 @@ impl Calc {
     ) where
         F: Fn(&EffectSpec) -> bool,
     {
-        let mut reuse_ckeys = self.reuse.ckeys.take();
-        self.std
-            .get_mods_for_affectee(&mut reuse_ckeys, item_uid, item, attr.rid, &ctx.u_data.fits);
+        let reuse_ckeys = self.take_attr_mod_keys(ctx, item_uid, item, attr);
         match reuse_ckeys.len() {
             // Shortcut for case when modifications cannot overlap
             ..=1 => {

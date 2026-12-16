@@ -65,14 +65,12 @@ impl Calc {
         ctx: &SvcCtx,
         item_uid: UItemId,
         item: &UItem,
-        attr_rid: RAttrId,
+        attr: &RAttr,
     ) -> impl Iterator<Item = Affection> {
         // Insertion order, with a later overlapping modification replacing the stored one in place,
         // as in the fast path, so both combine modifications in the same order
         let mut affections = ROrdMap::new();
-        let mut reuse_ckeys = self.reuse.ckeys.take();
-        self.std
-            .get_mods_for_affectee(&mut reuse_ckeys, item_uid, item, attr_rid, &ctx.u_data.fits);
+        let reuse_ckeys = self.take_attr_mod_keys(ctx, item_uid, item, attr);
         for ckey in reuse_ckeys.iter() {
             let cmod = &self.rmods.get_cmod(ctx.rmt(), ckey);
             let Some(val) = cmod.rmod.get_mod_val(self, ctx) else {
@@ -108,7 +106,7 @@ impl Calc {
         let attr = ctx.u_data.r_data.get_attr_by_rid(attr_rid);
         let base_attr_info = self.calc_item_base_attr_info(ctx, item_uid, item, attr);
         let mut accumulator = ModAccumInfo::new();
-        for affection in self.iter_affections(ctx, item_uid, item, attr_rid) {
+        for affection in self.iter_affections(ctx, item_uid, item, attr) {
             accumulator.add_val(
                 affection.modification.op,
                 affection.modification.val,

@@ -1,16 +1,50 @@
 use crate::{
     PValue, UnitInterval, Value,
+    ad::AAttrId,
     rd::RAttr,
     stats::StatCritOptions,
     svc::{
         Calc, SvcCtx,
-        calc::{CtxModifier, misc::ItemAttrData},
+        calc::{AggrMode, CalcOp, CtxModKey, CtxModifier, misc::ItemAttrData},
         err::UItemLoadedError,
     },
     ud::{UItem, UItemId},
 };
 
 impl Calc {
+    pub(super) fn take_attr_mod_keys(
+        &mut self,
+        ctx: &SvcCtx,
+        item_uid: UItemId,
+        item: &UItem,
+        attr: &RAttr,
+    ) -> Vec<CtxModKey> {
+        let mut keys = self.reuse.ckeys.take();
+        self.std
+            .get_mods_for_affectee(&mut keys, item_uid, item, attr.rid, &ctx.u_data.fits);
+        // Show the skill first as Pyfa does. Applying two rig drawbacks before
+        // the skill can also change the rounded CPU cost by 0.01 tf.
+        if keys.len() >= 2 && ctx.u_data.pyfa_fitting_rounding && attr.aid == AAttrId::CPU && !attr.penalizable {
+            let mut skill = None;
+            for (index, key) in keys.iter().enumerate() {
+                let modifier = self.rmods.get_rmod(ctx.rmt(), key.rmod_id);
+                if !matches!(modifier.op, CalcOp::PostPerc | CalcOp::PostPercImmune)
+                    || !matches!(modifier.aggr_mode, AggrMode::Stack)
+                {
+                    return keys;
+                }
+                match ctx.u_data.items.get(modifier.affector_espec.item_uid) {
+                    UItem::Skill(_) if skill.is_none() => skill = Some(index),
+                    UItem::Rig(_) => (),
+                    _ => return keys,
+                }
+            }
+            if let Some(index) = skill {
+                keys[..=index].rotate_right(1);
+            }
+        }
+        keys
+    }
     pub(super) fn get_item_data_with_err(&self, item_uid: UItemId) -> Result<&ItemAttrData, UItemLoadedError> {
         // All loaded items have attribute map created for them
         self.attrs
