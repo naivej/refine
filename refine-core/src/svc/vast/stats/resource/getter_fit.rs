@@ -28,12 +28,25 @@ impl VastFitData {
             ctx.ac().power_output,
         )
     }
+    // Pyfa leaves disabled rigs fitted but excludes their cost from both totals and validation.
+    pub(in crate::svc::vast) fn iter_calibration_use(
+        &self,
+        ctx: &SvcCtx,
+    ) -> impl ExactSizeIterator<Item = (UItemId, Value)> {
+        self.rigs_calibration.iter().map(move |(&uid, &cost)| {
+            if ctx.u_data.pyfa_fitting && ctx.u_data.items.get(uid).get_state() == RState::Disabled {
+                (uid, Value::ZERO)
+            } else {
+                (uid, cost)
+            }
+        })
+    }
     pub(in crate::svc) fn get_stat_calibration(&self, ctx: &SvcCtx, calc: &mut Calc, fit: &UFit) -> StatResource {
         get_resource_stats_other(
             ctx,
             calc,
             fit,
-            self.rigs_calibration.values().copied(),
+            self.iter_calibration_use(ctx).map(|(_, cost)| cost),
             ctx.ac().upgrade_capacity,
         )
     }

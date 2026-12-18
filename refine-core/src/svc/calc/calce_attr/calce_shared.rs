@@ -24,7 +24,7 @@ impl Calc {
             .get_mods_for_affectee(&mut keys, item_uid, item, attr.rid, &ctx.u_data.fits);
         // Show the skill first as Pyfa does. Applying two rig drawbacks before
         // the skill can also change the rounded CPU cost by 0.01 tf.
-        if keys.len() >= 2 && ctx.u_data.pyfa_fitting_rounding && attr.aid == AAttrId::CPU && !attr.penalizable {
+        if keys.len() >= 2 && ctx.u_data.pyfa_fitting && attr.aid == AAttrId::CPU && !attr.penalizable {
             let mut skill = None;
             for (index, key) in keys.iter().enumerate() {
                 let modifier = self.rmods.get_rmod(ctx.rmt(), key.rmod_id);

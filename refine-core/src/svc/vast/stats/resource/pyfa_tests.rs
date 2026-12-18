@@ -87,7 +87,7 @@ fn opt_in_fitting_rounding_keeps_attributes_stats_and_validators_consistent() {
     let src = Src::new(&FittingTestData.into(), None).unwrap();
     for (mut sol, cpu, power, valid) in [
         (SolOwned::new(&src), 2.68, 65.63, true),
-        (SolOwned::new_with_pyfa_fitting_rounding(&src), 2.67, 65.62, false),
+        (SolOwned::new_with_pyfa_fitting(&src), 2.67, 65.62, false),
     ] {
         let mut fit = sol.add_fit();
         fit.set_ship(ItemTypeId::from_i32(SHIP.into_i32()), None, None);

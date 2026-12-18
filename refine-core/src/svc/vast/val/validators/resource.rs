@@ -98,7 +98,7 @@ impl VastFitData {
             ctx,
             calc,
             fit,
-            self.rigs_calibration.iter().map(|(&k, &v)| (k, v)),
+            self.iter_calibration_use(ctx),
             ctx.ac().upgrade_capacity,
         )
     }
@@ -213,7 +213,7 @@ impl VastFitData {
             ctx,
             calc,
             fit,
-            self.rigs_calibration.iter().map(|(&k, &v)| (k, v)),
+            self.iter_calibration_use(ctx),
             ctx.ac().upgrade_capacity,
         )
     }

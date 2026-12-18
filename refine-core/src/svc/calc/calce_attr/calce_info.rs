@@ -134,7 +134,7 @@ impl Calc {
         let mut dogma_attr_info = accumulator.apply_dogma_mods(
             base_attr_info,
             attr.hig,
-            ctx.u_data.pyfa_fitting_rounding && !attr.penalizable && ctx.ac().limited_precision.contains(&attr_rid),
+            ctx.u_data.pyfa_fitting && !attr.penalizable && ctx.ac().limited_precision.contains(&attr_rid),
         );
         // Lower value limit
         if let Some(limiter_attr_rid) = attr.min_attr_rid

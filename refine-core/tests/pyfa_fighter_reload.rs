@@ -374,7 +374,7 @@ fn fighter_application_rounding_is_per_attack_and_opt_in() {
     ] {
         for (mut sol, label, expected) in [
             (SolOwned::new_with_pyfa_compatibility(&source), "Pyfa", pyfa),
-            (SolOwned::new_with_pyfa_fitting_rounding(&source), "native", native),
+            (SolOwned::new_with_pyfa_fitting(&source), "native", native),
         ] {
             let (mut fit, target, _) = projected_firbolg(&mut sol, &[effect]);
             let applied = fit

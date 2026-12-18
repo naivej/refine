@@ -43,6 +43,8 @@ impl EveDataHandlerCore for Data {
         // Use the fitted percentages recorded in Pyfa to isolate modifier order.
         for (item, attr, value) in [
             (602, 48, 19.84),
+            (602, 1132, 150.0),
+            (31604, 1153, 100.0),
             (602, 14, 4.0),
             (self.launcher, 50, self.cpu),
             (self.launcher, 182, 3319.0),
@@ -127,6 +129,41 @@ fn launcher_cpu_is_independent_of_other_offline_modules() {
     }
 }
 
+#[test]
+fn disabling_a_rig_frees_calibration_only_in_pyfa_fits() {
+    let data = Data {
+        launcher: 2404,
+        cpu: 24.0,
+        level: 5,
+        operation: 8,
+    };
+    let src = Src::new(&data.into(), None).unwrap();
+    let options = ValOptions::with_override_capacity(false, 1).with_override(ValKind::Calibration, Enabled);
+    for (mut sol, pyfa) in [
+        (SolOwned::new(&src), false),
+        (SolOwned::new_with_pyfa_fitting(&src), true),
+        (SolOwned::new_with_pyfa_compatibility(&src), true),
+    ] {
+        let mut fit = sol.add_fit();
+        let id = fit.get_fit_id();
+        fit.set_ship(ItemTypeId::from_i32(602), None, None);
+        let rig = ItemTypeId::from_i32(31604);
+        fit.add_rig(AddMode::Append, rig).unwrap();
+        let second = fit.add_rig(AddMode::Append, rig).unwrap().get_item_id();
+        for enabled in [true, false, true] {
+            sol.get_rig(&second).unwrap().set_state(enabled);
+            let mut fit = sol.get_fit(&id).unwrap();
+            let valid = pyfa && !enabled;
+            assert_eq!(
+                fit.stats().get_stat_calibration().used.into_f64(),
+                if valid { 100.0 } else { 200.0 }
+            );
+            assert_eq!(fit.validate_fast(&options), valid);
+            assert_eq!(fit.validate_verbose(&options).calibration.is_failed(), !valid);
+        }
+    }
+}
+
 fn check_launcher_cpu(operation: i32) {
     let cpu = AttrId::Eve(EveAttrId::from_i32(50));
     let options = ValOptions::with_override_capacity(false, 1).with_override(ValKind::Cpu, Enabled);
@@ -152,7 +189,7 @@ fn check_launcher_cpu(operation: i32) {
             for (rigs, cost) in costs.into_iter().enumerate() {
                 for (mut sol, pyfa) in [
                     (SolOwned::new(&src), false),
-                    (SolOwned::new_with_pyfa_fitting_rounding(&src), true),
+                    (SolOwned::new_with_pyfa_fitting(&src), true),
                 ] {
                     let mut fit = sol.add_fit();
                     fit.set_ship(ItemTypeId::from_i32(602), None, None);

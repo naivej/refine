@@ -25,7 +25,7 @@ impl<'u, 'p> SvcCtx<'u, 'p> {
         self.u_data.r_data.get_rmod_templates()
     }
     pub(crate) fn round_fitting_resource(&self, value: Value) -> Value {
-        if self.u_data.pyfa_fitting_rounding {
+        if self.u_data.pyfa_fitting {
             Value::from_f64_unchecked(round_pyfa_fitting(value.into_f64()))
         } else {
             value.rounded_to_digits(2)
