@@ -1,9 +1,9 @@
-use crate::{AddMode, Fit, ItemTypeId, ModRack, ModuleState, RemoveMode};
+use crate::{AddMode, Fit, ItemTypeId, ModuleRack, ModuleState, RemoveMode};
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl<'s> Fit<'s> {
+impl<'sol> Fit<'sol> {
     pub fn benchmark_attr_calc(&mut self, type_id: ItemTypeId, iterations: usize) {
         let ship_uid = self.sol.u_data.fits.get(self.uid).ship.unwrap();
         // Collect attr keys
@@ -25,7 +25,7 @@ impl<'s> Fit<'s> {
                 .sol
                 .internal_add_module(
                     self.uid,
-                    ModRack::Low,
+                    ModuleRack::Low,
                     AddMode::Equip,
                     type_aid,
                     ModuleState::Online,

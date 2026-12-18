@@ -1,8 +1,10 @@
 use rc::ItemCommon;
 
 use crate::{
-    ChangeMutation, ChangedItemIdsResp, CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, ModuleState,
-    MoveMode, OptionalReload, Spool, TriStateField, ctl::core::shared::EffectModes, err::BrResolveError,
+    CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, ModuleState, MoveMode, OptionalReload, Spool,
+    TriStateField,
+    ctl::{ChangeMutation, ChangedItemIdsResp, core::shared::EffectModes},
+    err::BrResolveError,
 };
 
 // Core commands
@@ -36,22 +38,6 @@ pub struct ModuleChangeCmdGen<I> {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-impl<I> Default for ModuleChangeCmdGen<I> {
-    fn default() -> Self {
-        Self {
-            type_id: Default::default(),
-            move_: Default::default(),
-            state: Default::default(),
-            mutation: Default::default(),
-            charge_type_id: Default::default(),
-            spool_override: Default::default(),
-            optional_reload_override: Default::default(),
-            add_proj_item_ids: Default::default(),
-            rm_proj_item_ids: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type ModuleChangeCmdCtxItem = ModuleChangeCmdCtxItemGen<ItemId>;
@@ -72,35 +58,51 @@ pub struct ModuleChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<I> Default for ModuleChangeCmdGen<I> {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            move_: Default::default(),
+            state: Default::default(),
+            mutation: Default::default(),
+            charge_type_id: Default::default(),
+            spool_override: Default::default(),
+            optional_reload_override: Default::default(),
+            add_proj_item_ids: Default::default(),
+            rm_proj_item_ids: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl<I> ModuleChangeCmdGen<I> {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
+    pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
         self
     }
-    pub fn with_move(mut self, move_: MoveMode) -> Self {
+    pub const fn with_move(mut self, move_: MoveMode) -> Self {
         self.move_ = Some(move_);
         self
     }
-    pub fn with_state(mut self, state: ModuleState) -> Self {
+    pub const fn with_state(mut self, state: ModuleState) -> Self {
         self.state = Some(state);
         self
     }
-    pub fn with_mutation(mut self, mutation: Option<ChangeMutation>) -> Self {
+    pub const fn with_mutation(mut self, mutation: Option<ChangeMutation>) -> Self {
         self.mutation = mutation.into();
         self
     }
-    pub fn with_charge_type_id(mut self, charge_type_id: Option<ItemTypeId>) -> Self {
+    pub const fn with_charge_type_id(mut self, charge_type_id: Option<ItemTypeId>) -> Self {
         self.charge_type_id = charge_type_id.into();
         self
     }
-    pub fn with_spool_override(mut self, spool_override: Option<Spool>) -> Self {
+    pub const fn with_spool_override(mut self, spool_override: Option<Spool>) -> Self {
         self.spool_override = spool_override.into();
         self
     }
-    pub fn with_optional_reload_override(mut self, optional_reload_override: Option<OptionalReload>) -> Self {
+    pub const fn with_optional_reload_override(mut self, optional_reload_override: Option<OptionalReload>) -> Self {
         self.optional_reload_override = optional_reload_override.into();
         self
     }
@@ -122,12 +124,15 @@ impl<I> ModuleChangeCmdGen<I> {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ModuleChangeCmd {
-    pub(in crate::ctl) fn into_ctx_item(self, item_id: ItemId) -> ModuleChangeCmdCtxItem {
+    pub(in crate::ctl) const fn into_ctx_item(self, item_id: ItemId) -> ModuleChangeCmdCtxItem {
         ModuleChangeCmdCtxItem { item_id, core: self }
     }
 }
 impl ModuleChangeCmdBr {
-    pub(in crate::ctl) fn into_ctx_item_br(self, item_id: impl Into<ItemIdBr>) -> ModuleChangeCmdCtxItemBr {
+    pub(in crate::ctl) const fn into_ctx_item_br(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> ModuleChangeCmdCtxItemBr {
         ModuleChangeCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -187,7 +192,7 @@ impl ModuleChangeCmd {
             match core_module.get_proj(projectee_item_id) {
                 Ok(core_proj) => core_proj.remove(),
                 // Silently accept failure due to missing projection
-                Err(rc::err::ProjGetError::ProjectionNotFound(..)) => (),
+                Err(crate::err::core::ProjGetError::ProjectionNotFound(..)) => (),
                 Err(err) => return Err(err.into()),
             }
         }
@@ -255,7 +260,7 @@ impl ModuleChangeCmd {
             match core_module.add_proj(projectee_item_id) {
                 Ok(..) => (),
                 // Silently accept failure due to existing projection
-                Err(rc::err::ProjAddError::ProjectionAlreadyExists(..)) => (),
+                Err(crate::err::core::ProjAddError::ProjectionAlreadyExists(..)) => (),
                 Err(err) => return Err(err.into()),
             }
         }
@@ -265,13 +270,13 @@ impl ModuleChangeCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum ModuleChangeError {
     #[error(transparent)]
-    ItemIsNotModule(#[from] rc::err::ItemKindMatchError),
+    ItemIsNotModule(#[from] crate::err::core::ItemKindMatchError),
     #[error("failed to mutate attributes: item {0} is not mutated")]
     NotMutated(ItemId),
     #[error("failed to add projection")]
-    ProjAdd(#[from] rc::err::ProjAddError),
+    ProjAdd(#[from] crate::err::core::ProjAddError),
     #[error("failed to remove projection")]
-    ProjRemove(#[from] rc::err::ProjGetError),
+    ProjRemove(#[from] crate::err::core::ProjGetError),
 }
 
 impl ModuleChangeCmdCtxItem {
@@ -295,21 +300,21 @@ impl ModuleChangeCmdCtxItem {
     }
 }
 
-pub type ItemGetModuleChangeError = GenItemGetModuleChangeError<rc::err::ItemGetError>;
-pub type FitItemGetModuleChangeError = GenItemGetModuleChangeError<rc::err::FitItemGetError>;
+pub type ItemGetModuleChangeError = GenItemGetModuleChangeError<crate::err::core::ItemGetError>;
+pub type FitItemGetModuleChangeError = GenItemGetModuleChangeError<crate::err::core::FitItemGetError>;
 
 #[derive(thiserror::Error, Debug)]
 pub enum GenItemGetModuleChangeError<E> {
     #[error(transparent)]
     ItemGet(E),
     #[error(transparent)]
-    ItemIsNotModule(rc::err::ItemKindMatchError),
+    ItemIsNotModule(crate::err::core::ItemKindMatchError),
     #[error("failed to mutate attributes: item {0} is not mutated")]
     NotMutated(ItemId),
     #[error("failed to add projection")]
-    ProjAdd(#[source] rc::err::ProjAddError),
+    ProjAdd(#[source] crate::err::core::ProjAddError),
     #[error("failed to remove projection")]
-    ProjRemove(#[source] rc::err::ProjGetError),
+    ProjRemove(#[source] crate::err::core::ProjGetError),
 }
 impl<E> From<ModuleChangeError> for GenItemGetModuleChangeError<E> {
     fn from(err: ModuleChangeError) -> Self {

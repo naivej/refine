@@ -1,5 +1,6 @@
 use crate::{
-    AddedItemIdsResp, CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemTypeId, ctl::core::shared::EffectModes,
+    CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemTypeId,
+    ctl::{AddedItemIdsResp, core::shared::EffectModes},
     err::BrResolveError,
 };
 
@@ -34,10 +35,10 @@ pub struct ImplantAddCmdCtxFitGen<F> {
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ImplantAddCmd {
-    pub fn new(type_id: ItemTypeId) -> Self {
+    pub const fn new(type_id: ItemTypeId) -> Self {
         Self { type_id, .. }
     }
-    pub fn with_state(mut self, state: bool) -> Self {
+    pub const fn with_state(mut self, state: bool) -> Self {
         self.state = Some(state);
         self
     }
@@ -51,10 +52,10 @@ impl ImplantAddCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ImplantAddCmd {
-    pub(in crate::ctl) fn into_ctx_fit(self, fit_id: FitId) -> ImplantAddCmdCtxFit {
+    pub(in crate::ctl) const fn into_ctx_fit(self, fit_id: FitId) -> ImplantAddCmdCtxFit {
         ImplantAddCmdCtxFit { fit_id, core: self }
     }
-    pub(in crate::ctl) fn into_ctx_fit_br(self, fit_id: impl Into<FitIdBr>) -> ImplantAddCmdCtxFitBr {
+    pub(in crate::ctl) const fn into_ctx_fit_br(self, fit_id: impl [const] Into<FitIdBr>) -> ImplantAddCmdCtxFitBr {
         ImplantAddCmdCtxFitBr {
             fit_id: fit_id.into(),
             core: self,
@@ -102,5 +103,5 @@ impl ImplantAddCmdCtxFit {
 #[derive(thiserror::Error, Debug)]
 pub enum FitGetImplantAddError {
     #[error(transparent)]
-    FitGet(#[from] rc::err::FitGetError),
+    FitGet(#[from] crate::err::core::FitGetError),
 }

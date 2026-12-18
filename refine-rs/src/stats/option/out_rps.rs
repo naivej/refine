@@ -1,7 +1,7 @@
 use crate::{
     CmdResps, ItemId, ItemIdBr,
     err::BrResolveError,
-    shared::BrResolveFallible,
+    misc::BrResolveFallible,
     stats::{StatItemStateOptions, StatOutRepItemKinds, StatTimeOptions},
 };
 
@@ -22,11 +22,6 @@ pub struct StatOptionFitOutRpsGen<I> {
     pub(in crate::stats) time: StatTimeOptions = StatTimeOptions::default(),
     pub(in crate::stats) projectee_item_id: Option<I> = None,
 }
-impl<I> Default for StatOptionFitOutRpsGen<I> {
-    fn default() -> Self {
-        Self { .. }
-    }
-}
 
 pub type StatOptionItemOutRps = StatOptionItemOutRpsGen<ItemId>;
 pub type StatOptionItemOutRpsBr = StatOptionItemOutRpsGen<ItemIdBr>;
@@ -45,46 +40,57 @@ pub struct StatOptionItemOutRpsGen<I> {
     pub(in crate::stats) state: StatItemStateOptions = StatItemStateOptions::default(),
     pub(in crate::stats) projectee_item_id: Option<I> = None,
 }
-impl<I> Default for StatOptionItemOutRpsGen<I> {
-    fn default() -> Self {
-        Self { .. }
-    }
-}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<I> Default for StatOptionFitOutRpsGen<I> {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl<I> StatOptionFitOutRpsGen<I> {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_item_kinds(mut self, item_kinds: StatOutRepItemKinds) -> Self {
+    pub const fn with_item_kinds(mut self, item_kinds: StatOutRepItemKinds) -> Self {
         self.item_kinds = item_kinds;
         self
     }
-    pub fn with_time(mut self, time: StatTimeOptions) -> Self {
+    pub const fn with_time(mut self, time: StatTimeOptions) -> Self {
         self.time = time;
         self
     }
-    pub fn with_projectee_item_id(mut self, projectee_item_id: impl Into<I>) -> Self {
+    pub const fn with_projectee_item_id(mut self, projectee_item_id: impl [const] Into<I>) -> Self
+    where
+        I: [const] std::marker::Destruct,
+    {
         self.projectee_item_id = Some(projectee_item_id.into());
         self
     }
 }
 
+const impl<I> Default for StatOptionItemOutRpsGen<I> {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl<I> StatOptionItemOutRpsGen<I> {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_time(mut self, time: StatTimeOptions) -> Self {
+    pub const fn with_time(mut self, time: StatTimeOptions) -> Self {
         self.time = time;
         self
     }
-    pub fn with_state(mut self, state: StatItemStateOptions) -> Self {
+    pub const fn with_state(mut self, state: StatItemStateOptions) -> Self {
         self.state = state;
         self
     }
-    pub fn with_projectee_item_id(mut self, projectee_item_id: impl Into<I>) -> Self {
+    pub const fn with_projectee_item_id(mut self, projectee_item_id: impl [const] Into<I>) -> Self
+    where
+        I: [const] std::marker::Destruct,
+    {
         self.projectee_item_id = Some(projectee_item_id.into());
         self
     }

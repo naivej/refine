@@ -1,8 +1,9 @@
 use rc::Lender;
 
 use crate::{
-    DpsProfile, FitId, FitInfo, FitInfoMode, FleetId, FleetInfo, FleetInfoMode, ItemId, ItemInfoMode, ProjEffectInfo,
-    SecZone, SolId, SolInfoMode, Spool, SrcAlias, SwEffectInfo, shared::OvrdMapLight,
+    DpsProfile, FitId, FleetId, ItemId, NpcProp, OptionalReload, RearmMinion, SecZone, SolId, Spool, SrcAlias,
+    info::{FitInfo, FitInfoMode, FleetInfo, FleetInfoMode, ItemInfoMode, ProjEffectInfo, SolInfoMode, SwEffectInfo},
+    util::OvrdMapLight,
 };
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
@@ -10,12 +11,12 @@ use crate::{
 pub struct SolInfo {
     pub id: SolId,
     #[cfg_attr(feature = "serde", serde(flatten, skip_serializing_if = "Option::is_none"))]
-    pub extended: Option<SolInfoExt>,
+    pub partial: Option<SolInfoPartial>,
 }
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[derive(Clone)]
-pub struct SolInfoExt {
+pub struct SolInfoPartial {
     pub src_alias: SrcAlias,
     #[cfg_attr(feature = "serde", serde(flatten, skip_serializing_if = "Option::is_none"))]
     pub full: Option<SolInfoFull>,
@@ -35,6 +36,9 @@ pub struct SolInfoFull {
     pub sec_zone: SecZone,
     pub default_spool: Spool,
     pub default_incoming_dps: DpsProfile,
+    pub default_npc_prop: NpcProp,
+    pub default_optional_reloads: OptionalReload,
+    pub default_rearm_minions: RearmMinion,
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -52,7 +56,7 @@ impl SolInfo {
     ) -> Self {
         Self {
             id: sol_id,
-            extended: SolInfoExt::try_from_core(
+            partial: SolInfoPartial::try_from_core(
                 src_alias,
                 core_sol,
                 sol_info_mode,
@@ -62,15 +66,15 @@ impl SolInfo {
             ),
         }
     }
-    pub(crate) fn from_id_and_ext(sol_id: SolId, sol_info_ext: Option<SolInfoExt>) -> Self {
+    pub(crate) fn from_id_and_partial(sol_id: SolId, sol_info_partial: Option<SolInfoPartial>) -> Self {
         Self {
             id: sol_id,
-            extended: sol_info_ext,
+            partial: sol_info_partial,
         }
     }
 }
 
-impl SolInfoExt {
+impl SolInfoPartial {
     pub(crate) fn from_src_alias(src_alias: SrcAlias) -> Self {
         Self { src_alias, full: None }
     }
@@ -137,6 +141,9 @@ impl SolInfoFull {
                 sec_zone: core_sol.get_sec_zone(),
                 default_spool: core_sol.get_default_spool(),
                 default_incoming_dps: core_sol.get_default_incoming_dps(),
+                default_npc_prop: core_sol.get_default_npc_prop(),
+                default_optional_reloads: core_sol.get_default_optional_reloads(),
+                default_rearm_minions: core_sol.get_default_rearm_minions(),
             }),
         }
     }

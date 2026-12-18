@@ -5,14 +5,13 @@ use super::{
 };
 use crate::{
     Count, OptionalReload, PValue, UnitInterval, Value,
-    misc::InfCount,
     nd::{NEffectChargeDepl, NEffectChargeDeplCrystal},
     rd::{REffectChargeLoc, REffectId},
     svc::{
         SvcCtx,
         calc::Calc,
         cycle::{
-            CSeqHardDtFull, CycleActive, CycleDataFull, CycleSeq, CycleSoftDtFull, CycleSoftDtReasons,
+            CSeqHardDtFull, CycleActive, CycleDataFull, CycleSeq, CycleSoftDtFull, CycleSoftDtReasons, InfCount,
             effect_charge_info::{
                 get_eci_autocharge, get_eci_charge_rate, get_eci_crystal, get_eci_uncharged, get_eci_undepletable,
             },
@@ -38,12 +37,12 @@ pub(super) fn get_module_cseq_map<'c>(
     module_co: ModuleCyclingOptions,
 ) -> Option<&'c CseqMap> {
     cseq_cache.get_or_build(item_uid, module_co, |cseq_build, module_co| {
-        build_module_cseq_map(cseq_build, ctx, calc, item_uid, item, module, module_co)
+        make_module_cseq_map(cseq_build, ctx, calc, item_uid, item, module, module_co)
     })
 }
 
 #[must_use]
-pub(super) fn build_module_cseq_map(
+pub(super) fn make_module_cseq_map(
     cseq_build: &mut CseqBuild,
     ctx: &SvcCtx,
     calc: &mut Calc,
@@ -204,7 +203,7 @@ fn fill_module_effect_info(
         // Only partially charged, has to reload every cycle
         (false, true, false) => part_r(ctx, calc, item_uid, module, active_duration, charge_info.part_charged),
         // Only partially charged cycle, but can cycle without charges
-        (false, true, true) => match ctx.u_data.get_item_optional_reload(item_uid, optional_reloads) {
+        (false, true, true) => match ctx.u_data.get_item_optional_reload_resolved(item_uid, optional_reloads) {
             OptionalReload::OnEmpty => part_r(ctx, calc, item_uid, module, active_duration, charge_info.part_charged),
             OptionalReload::Disabled => {
                 let soft_dt = CycleSoftDtFull::try_new_for_module_regular(ctx, calc, item_uid, module);
@@ -230,7 +229,7 @@ fn fill_module_effect_info(
         // Only fully charged, has to reload after charges are out
         (true, false, false) => full_r(ctx, calc, item_uid, module, active_duration, full_count),
         // Only fully charged, but can cycle without charges
-        (true, false, true) => match ctx.u_data.get_item_optional_reload(item_uid, optional_reloads) {
+        (true, false, true) => match ctx.u_data.get_item_optional_reload_resolved(item_uid, optional_reloads) {
             OptionalReload::OnEmpty => full_r(ctx, calc, item_uid, module, active_duration, full_count),
             OptionalReload::Disabled => {
                 let soft_dt = CycleSoftDtFull::try_new_for_module_regular(ctx, calc, item_uid, module);
@@ -264,7 +263,7 @@ fn fill_module_effect_info(
             charge_info.part_charged,
         ),
         // Fully charged + partially charged + can cycle uncharged
-        (true, true, true) => match ctx.u_data.get_item_optional_reload(item_uid, optional_reloads) {
+        (true, true, true) => match ctx.u_data.get_item_optional_reload_resolved(item_uid, optional_reloads) {
             OptionalReload::OnEmpty => both_r(
                 ctx,
                 calc,

@@ -1,31 +1,38 @@
 use crate::{
-    SolOwned, SolTx,
-    sol::{Savepoint, SolCore, UndoStep},
+    Sol,
+    sol::{Savepoint, SolCore, Tx, TxTarget, UndoStep},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl SolOwned {
+pub type SolTx<'a> = Tx<'a, Sol>;
+
+impl Sol {
     pub fn begin_tx(&mut self) -> SolTx<'_> {
-        let savepoint = self.inner_mut().internal_tx_savepoint();
-        SolTx::new(self, savepoint)
+        Tx::new(self)
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+impl TxTarget for Sol {
+    fn get_sol_core_mut(&mut self) -> &mut SolCore {
+        self.inner_mut()
+    }
+}
+
 impl SolCore {
-    pub(in crate::api) fn internal_tx_savepoint(&mut self) -> Savepoint {
+    pub(crate) fn internal_tx_savepoint(&mut self) -> Savepoint {
         self.undo.savepoint(
             self.u_data.fleets.get_id_counter(),
             self.u_data.fits.get_id_counter(),
             self.u_data.items.get_id_counter(),
         )
     }
-    pub(crate) fn internal_tx_commit(&mut self) {
-        self.undo.commit(&mut self.u_data);
+    pub(crate) fn internal_tx_commit(&mut self, savepoint: Savepoint) {
+        self.undo.commit(savepoint, &mut self.u_data);
     }
     pub(crate) fn internal_tx_rollback(&mut self, savepoint: Savepoint) {
         // Steps are undone by the same methods which record them, and we do not want to record it
@@ -56,8 +63,8 @@ impl SolCore {
                 UndoStep::ModuleState(module_uid, state) => {
                     self.internal_set_module_state(module_uid, state);
                 }
-                UndoStep::RigAdded(rig_uid) => self.internal_remove_rig(rig_uid),
-                UndoStep::ServiceAdded(service_uid) => self.internal_remove_service(service_uid),
+                UndoStep::RigAdded(rig_uid, pos_mode) => self.internal_remove_rig(rig_uid, pos_mode),
+                UndoStep::ServiceAdded(service_uid, pos_mode) => self.internal_remove_service(service_uid, pos_mode),
                 UndoStep::SubsystemAdded(subsystem_uid) => self.internal_remove_subsystem(subsystem_uid),
                 step => self.internal_tx_rollback_cold_step(step),
             }
@@ -91,9 +98,9 @@ impl SolCore {
             UndoStep::FitAdded(fit_uid) => self.internal_remove_fit(fit_uid),
             UndoStep::FitRemoved(fit_uid) => self.internal_reattach_fit(fit_uid),
             UndoStep::FitFleet(fit_uid, fleet_uid) => self.internal_set_fit_fleet(fit_uid, fleet_uid),
-            UndoStep::FitRahIncomingDps(fit_uid) => {
+            UndoStep::FitReactiveIncomingDps(fit_uid) => {
                 let dps_profile = self.undo.pop_dps_profile();
-                self.internal_set_fit_rah_incoming_dps(fit_uid, dps_profile);
+                self.internal_set_fit_reactive_incoming_dps(fit_uid, dps_profile);
             }
             UndoStep::FitSecStatus(fit_uid, sec_status) => self.internal_set_fit_sec_status(fit_uid, sec_status),
             // Item - general
@@ -238,13 +245,15 @@ impl SolCore {
                 self.internal_set_proj_effect_type_aid(proj_effect_uid, type_aid);
             }
             // Item - rig
-            UndoStep::RigRemoved(rig_uid) => self.internal_reattach_rig(rig_uid),
+            UndoStep::RigRemoved(rig_uid, pos_mode) => self.internal_reattach_rig(rig_uid, pos_mode),
+            UndoStep::RigMoved(rig_uid, pos_mode) => self.internal_move_rig(rig_uid, pos_mode),
             UndoStep::RigState(rig_uid, state) => self.internal_set_rig_state(rig_uid, state),
             UndoStep::RigType(rig_uid, type_aid) => {
                 self.internal_set_rig_type_aid(rig_uid, type_aid);
             }
             // Item - service
-            UndoStep::ServiceRemoved(service_uid) => self.internal_reattach_service(service_uid),
+            UndoStep::ServiceRemoved(service_uid, pos_mode) => self.internal_reattach_service(service_uid, pos_mode),
+            UndoStep::ServiceMoved(service_uid, pos_mode) => self.internal_move_service(service_uid, pos_mode),
             UndoStep::ServiceState(service_uid, state) => self.internal_set_service_state(service_uid, state),
             UndoStep::ServiceType(service_uid, type_aid) => {
                 self.internal_set_service_type_aid(service_uid, type_aid);

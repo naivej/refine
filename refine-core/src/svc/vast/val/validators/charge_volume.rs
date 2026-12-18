@@ -4,7 +4,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -34,6 +34,12 @@ pub struct ValChargeVolumeChargeInfo {
     pub charge_volume: PValue,
     /// Maximum charge volume allowed by its parent module.
     pub max_volume: PValue,
+}
+
+impl ValFailItemIterator for ValChargeVolumeFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.charges.iter().map(|charge| charge.charge_item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -86,6 +92,6 @@ impl VastFitData {
     }
 }
 
-pub(in crate::svc::vast) fn is_charge_volume_mismatch(cont_rib: &RItemBase, charge_rib: &RItemBase) -> bool {
+pub(crate) fn is_charge_volume_mismatch(cont_rib: &RItemBase, charge_rib: &RItemBase) -> bool {
     cont_rib.capacity < charge_rib.volume
 }

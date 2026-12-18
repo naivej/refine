@@ -22,11 +22,11 @@ impl AAttrId {
     pub(crate) const LIMITED_PRECISION_ATTRS: [Self; 4] =
         [Self::CPU, Self::POWER, Self::CPU_OUTPUT, Self::POWER_OUTPUT];
     // TODO: improve by running large set of realistic scenarios (can share with PGO profile)
-    pub(crate) const DENSE_ATTRS: [Self; 47] = [
+    pub(crate) const DENSE_ATTRS: [Self; 51] = [
         // Resource use - validation
         Self::POWER,
         Self::CPU,
-        // Cap use on most items - validation (max cap use) & stats (cap balance/sim)
+        // Cap use on most items - validation (max cap use) & stats (cap delta/sim)
         Self::CAPACITOR_NEED,
         // Validation
         Self::ACTIVATION_BLOCKED,
@@ -53,12 +53,12 @@ impl AAttrId {
         Self::DRONE_CAPACITY,
         // Fighter-related - used in validation and stats
         Self::FTR_TUBES,
-        Self::FTR_SUPPORT_SLOTS,
-        Self::FTR_LIGHT_SLOTS,
         Self::FTR_HEAVY_SLOTS,
-        Self::FTR_ST_SUPPORT_SLOTS,
-        Self::FTR_ST_LIGHT_SLOTS,
+        Self::FTR_LIGHT_SLOTS,
+        Self::FTR_SUPPORT_SLOTS,
         Self::FTR_ST_HEAVY_SLOTS,
+        Self::FTR_ST_LIGHT_SLOTS,
+        Self::FTR_ST_SUPPORT_SLOTS,
         // Cap amount - validation & stats
         Self::CAPACITOR_CAPACITY,
         // Other slots - validation & stats
@@ -82,7 +82,11 @@ impl AAttrId {
         Self::TRACKING_SPEED,
         Self::OPTIMAL_SIG_RADIUS,
         Self::SIG_RADIUS,
-        // RAH sim attributes
+        // Reactive hardener sim attributes
+        Self::SHIELD_EM_DMG_RESONANCE,
+        Self::SHIELD_THERM_DMG_RESONANCE,
+        Self::SHIELD_KIN_DMG_RESONANCE,
+        Self::SHIELD_EXPL_DMG_RESONANCE,
         Self::ARMOR_EM_DMG_RESONANCE,
         Self::ARMOR_THERM_DMG_RESONANCE,
         Self::ARMOR_KIN_DMG_RESONANCE,

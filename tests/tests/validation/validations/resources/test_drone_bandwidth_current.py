@@ -1,5 +1,5 @@
 from fw import Muta, approx, check_no_field
-from fw.api import FitStatsOptions, ValOptions
+from fw.api import FitStatsOptions, ItemStatsOptions, ValOptions
 
 
 def test_fail_single(client, consts):
@@ -15,6 +15,8 @@ def test_fail_single(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(150), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(150)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(150)
@@ -37,6 +39,10 @@ def test_fail_multiple_ship(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(150), approx(125))
+    api_drone1_stats = api_drone1.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone1_stats.drone_bandwidth_use.one() == approx(50)
+    api_drone2_stats = api_drone2.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone2_stats.drone_bandwidth_use.one() == approx(100)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(150)
@@ -191,6 +197,8 @@ def test_modified_use(client, consts):
     assert api_drone.update().attrs[eve_use_attr_id].modified == approx(75)
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(150), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(150)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(150)
@@ -202,6 +210,8 @@ def test_modified_use(client, consts):
     assert api_drone.update().attrs[eve_use_attr_id].modified == approx(150)
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(150), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(150)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(150)
@@ -267,6 +277,8 @@ def test_mutation_use(client, consts):
     assert api_drone.update().attrs[eve_use_attr_id].modified == approx(130)
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(130), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(130)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(130)
@@ -278,6 +290,8 @@ def test_mutation_use(client, consts):
     assert api_drone.update().attrs[eve_use_attr_id].modified == approx(145.6)
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(130), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(130)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(130)
@@ -289,6 +303,8 @@ def test_mutation_use(client, consts):
     assert api_drone.update().attrs[eve_use_attr_id].modified == approx(130)
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(130), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(130)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(130)
@@ -320,6 +336,8 @@ def test_mutation_use_base_change(client, consts):
     assert api_drone.update().attrs[eve_use_attr_id].modified == approx(145.6)
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(130), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(130)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(130)
@@ -333,6 +351,8 @@ def test_mutation_use_base_change(client, consts):
     assert api_drone.attrs[eve_use_attr_id].modified == approx(112)
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(100), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(100)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is True
     with check_no_field():
@@ -345,6 +365,8 @@ def test_mutation_use_base_change(client, consts):
     assert api_drone.attrs[eve_use_attr_id].modified == approx(145.6)
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(130), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(130)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(130)
@@ -368,6 +390,8 @@ def test_switch_type_id(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(150), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(150)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(150)
@@ -378,6 +402,8 @@ def test_switch_type_id(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(140), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(140)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(140)
@@ -388,6 +414,8 @@ def test_switch_type_id(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(120), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(120)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is True
     with check_no_field():
@@ -397,6 +425,8 @@ def test_switch_type_id(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(150), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(150)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(150)
@@ -407,6 +437,8 @@ def test_switch_type_id(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(0), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use is None
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is True
     with check_no_field():
@@ -416,6 +448,8 @@ def test_switch_type_id(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(140), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(140)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(140)
@@ -439,11 +473,53 @@ def test_rounding(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(5.229), approx(5.223))
+    api_drone1_stats = api_drone1.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone1_stats.drone_bandwidth_use.one() == approx(0.002)
+    api_drone2_stats = api_drone2.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone2_stats.drone_bandwidth_use.one() == approx(5.227)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(5.229)
     assert api_val.details.drone_bandwidth_current.max == approx(5.223)
     assert api_val.details.drone_bandwidth_current.users == {api_drone1.id: 0.002, api_drone2.id: 5.227}
+
+
+def test_float_tolerance(client, consts):
+    # Modified max value carries a float error, use equal to its exact value should still fit
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth_used)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth)
+    eve_mod_attr_id = client.mk_eve_attr()
+    eve_mod = client.mk_eve_effect_mod(
+        func=consts.EveModFunc.item,
+        loc=consts.EveModLoc.ship,
+        op=consts.EveModOp.post_percent,
+        affector_attr_id=eve_mod_attr_id,
+        affectee_attr_id=eve_max_attr_id)
+    eve_effect_id = client.mk_eve_effect(mod_info=[eve_mod])
+    eve_drone1_id = client.mk_eve_item(attrs={eve_use_attr_id: 115})
+    eve_drone2_id = client.mk_eve_item(attrs={eve_use_attr_id: 0.001})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 100})
+    eve_implant_id = client.mk_eve_item(attrs={eve_mod_attr_id: 15}, eff_ids=[eve_effect_id])
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.add_implant(type_id=eve_implant_id)
+    api_ship = api_fit.set_ship(type_id=eve_ship_id)
+    api_drone1 = api_fit.add_drone(type_id=eve_drone1_id, state=consts.ApiMinionState.in_space)
+    # Verification - 100 * 1.15 is slightly below 115 in floats
+    assert api_ship.update().attrs[eve_max_attr_id].modified < 115
+    api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
+    assert api_val.passed is True
+    with check_no_field():
+        api_val.details  # ruff:ignore[useless-expression]
+    # Action
+    api_drone2 = api_fit.add_drone(type_id=eve_drone2_id, state=consts.ApiMinionState.in_space)
+    # Verification - the tolerance does not hide real excess
+    api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
+    assert api_val.passed is False
+    assert api_val.details.drone_bandwidth_current.used == approx(115.001)
+    assert api_val.details.drone_bandwidth_current.max == approx(115)
+    assert api_val.details.drone_bandwidth_current.users == {api_drone1.id: 115, api_drone2.id: 0.001}
 
 
 def test_no_ship(client, consts):
@@ -473,8 +549,10 @@ def test_no_attr_use(client, consts):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
-    api_fit.add_drone(type_id=eve_drone_id, state=consts.ApiMinionState.in_space)
+    api_drone = api_fit.add_drone(type_id=eve_drone_id, state=consts.ApiMinionState.in_space)
     # Verification - users are assumed to take no resource when attribute does not exist
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(0)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is True
     with check_no_field():
@@ -529,10 +607,12 @@ def test_not_loaded_user(client, consts):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
-    api_fit.add_drone(type_id=eve_drone_id, state=consts.ApiMinionState.in_space)
+    api_drone = api_fit.add_drone(type_id=eve_drone_id, state=consts.ApiMinionState.in_space)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(0), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use is None
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is True
     with check_no_field():
@@ -550,12 +630,18 @@ def test_non_positive(client, consts):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
-    api_fit.add_drone(type_id=eve_drone1_id, state=consts.ApiMinionState.in_space)
+    api_drone1 = api_fit.add_drone(type_id=eve_drone1_id, state=consts.ApiMinionState.in_space)
     api_drone2 = api_fit.add_drone(type_id=eve_drone2_id, state=consts.ApiMinionState.in_space)
-    api_fit.add_drone(type_id=eve_drone3_id, state=consts.ApiMinionState.in_space)
+    api_drone3 = api_fit.add_drone(type_id=eve_drone3_id, state=consts.ApiMinionState.in_space)
     # Verification - items with negative and 0 use are not exposed
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(140), approx(125))
+    api_drone1_stats = api_drone1.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone1_stats.drone_bandwidth_use.one() == approx(0)
+    api_drone2_stats = api_drone2.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone2_stats.drone_bandwidth_use.one() == approx(150)
+    api_drone3_stats = api_drone3.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone3_stats.drone_bandwidth_use.one() == approx(-10)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(140)
@@ -574,10 +660,14 @@ def test_no_value_use(client, consts):
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     api_drone1 = api_fit.add_drone(type_id=eve_drone1_id, state=consts.ApiMinionState.in_space)
-    api_fit.add_drone(type_id=eve_drone2_id, state=consts.ApiMinionState.in_space)
+    api_drone2 = api_fit.add_drone(type_id=eve_drone2_id, state=consts.ApiMinionState.in_space)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(150), approx(125))
+    api_drone1_stats = api_drone1.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone1_stats.drone_bandwidth_use.one() == approx(150)
+    api_drone2_stats = api_drone2.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone2_stats.drone_bandwidth_use.one() == approx(0)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(150)
@@ -606,6 +696,7 @@ def test_no_value_max(client, consts):
 
 
 def test_criterion_drone_state(client, consts):
+    # Item stat is the same in every state, fit stat and validation count only drones in space
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth_used)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth)
     eve_drone_id = client.mk_eve_item(attrs={eve_use_attr_id: 150})
@@ -618,6 +709,8 @@ def test_criterion_drone_state(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(0), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(150)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is True
     with check_no_field():
@@ -627,6 +720,8 @@ def test_criterion_drone_state(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(150), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(150)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is False
     assert api_val.details.drone_bandwidth_current.used == approx(150)
@@ -637,6 +732,8 @@ def test_criterion_drone_state(client, consts):
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(0), approx(125))
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+    assert api_drone_stats.drone_bandwidth_use.one() == approx(150)
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is True
     with check_no_field():
@@ -644,7 +741,7 @@ def test_criterion_drone_state(client, consts):
 
 
 def test_criterion_item_kind(client, consts):
-    # Validation applies only to drones
+    # Validation and item stat apply only to drones
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth_used)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.drone_bandwidth)
     eve_item_id = client.mk_eve_item(attrs={eve_use_attr_id: 150})
@@ -659,21 +756,30 @@ def test_criterion_item_kind(client, consts):
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
-    api_fit.add_booster(type_id=eve_item_id)
-    api_fit.set_character(type_id=eve_item_id)
+    api_booster = api_fit.add_booster(type_id=eve_item_id)
+    api_character = api_fit.set_character(type_id=eve_item_id)
     api_fighter = api_fit.add_fighter(type_id=eve_fighter_id, state=consts.ApiMinionState.engaging)
-    api_fit.add_fw_effect(type_id=eve_item_id)
-    api_fit.add_implant(type_id=eve_item_id)
-    api_fit.add_module(type_id=eve_item_id, state=consts.ApiModuleState.overload, charge_type_id=eve_item_id)
-    api_fit.add_rig(type_id=eve_item_id)
-    api_fit.set_ship(type_id=eve_ship_id)
-    api_fit.add_skill(type_id=eve_item_id, level=5)
-    api_fit.set_stance(type_id=eve_item_id)
-    api_fit.add_subsystem(type_id=eve_item_id)
+    api_fw_effect = api_fit.add_fw_effect(type_id=eve_item_id)
+    api_implant = api_fit.add_implant(type_id=eve_item_id)
+    api_module = api_fit.add_module(
+        type_id=eve_item_id,
+        state=consts.ApiModuleState.overload,
+        charge_type_id=eve_item_id)
+    api_rig = api_fit.add_rig(type_id=eve_item_id)
+    api_ship = api_fit.set_ship(type_id=eve_ship_id)
+    api_skill = api_fit.add_skill(type_id=eve_item_id, level=5)
+    api_stance = api_fit.set_stance(type_id=eve_item_id)
+    api_subsystem = api_fit.add_subsystem(type_id=eve_item_id)
     # Verification
     assert len(api_fighter.autocharges) == 1
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=True))
     assert api_stats.drone_bandwidth.one() == (approx(0), approx(125))
+    api_others = [
+        api_booster, api_character, api_fighter, api_fighter.autocharges[eve_autocharge_effect_id], api_fw_effect,
+        api_implant, api_module, api_module.charge, api_rig, api_ship, api_skill, api_stance, api_subsystem]
+    for api_other in api_others:
+        api_other_stats = api_other.get_stats(options=ItemStatsOptions(drone_bandwidth_use=True))
+        assert api_other_stats.drone_bandwidth_use is None
     api_val = api_fit.validate(options=ValOptions(drone_bandwidth_current=True))
     assert api_val.passed is True
     with check_no_field():
@@ -689,8 +795,11 @@ def test_stat_not_requested(client, consts):
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
-    api_fit.add_drone(type_id=eve_drone_id, state=consts.ApiMinionState.in_space)
+    api_drone = api_fit.add_drone(type_id=eve_drone_id, state=consts.ApiMinionState.in_space)
     # Verification
     api_stats = api_fit.get_stats(options=FitStatsOptions(drone_bandwidth=False))
     with check_no_field():
         api_stats.drone_bandwidth  # ruff:ignore[useless-expression]
+    api_drone_stats = api_drone.get_stats(options=ItemStatsOptions(drone_bandwidth_use=False))
+    with check_no_field():
+        api_drone_stats.drone_bandwidth_use  # ruff:ignore[useless-expression]

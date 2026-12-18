@@ -1,4 +1,7 @@
-use crate::{AddedItemIdsResp, EffectId, EffectMode, ItemTypeId, ctl::core::shared::EffectModes};
+use crate::{
+    EffectId, EffectMode, ItemTypeId,
+    ctl::{AddedItemIdsResp, core::shared::EffectModes},
+};
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
@@ -14,10 +17,10 @@ pub struct SwEffectAddCmd {
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SwEffectAddCmd {
-    pub fn new(type_id: ItemTypeId) -> Self {
+    pub const fn new(type_id: ItemTypeId) -> Self {
         Self { type_id, .. }
     }
-    pub fn with_state(mut self, state: bool) -> Self {
+    pub const fn with_state(mut self, state: bool) -> Self {
         self.state = Some(state);
         self
     }

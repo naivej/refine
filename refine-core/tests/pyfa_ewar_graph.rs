@@ -1,5 +1,5 @@
 use refine_core::{
-    AddMode, AttrId, EveAttrId, ItemCommon, ItemTypeId, ModRack, ModuleState, PValue, SolOwned, Src,
+    AddMode, AttrId, EveAttrId, ItemCommon, ItemTypeId, ModuleRack, ModuleState, PValue, SolOwned, Src,
     ed::{
         EAttr, EAttrId, EData, EEffect, EEffectCatId, EEffectId, EFloat, EItem, EItemAttr, EItemCatId, EItemEffect,
         EItemGroup, EItemGrpId, EItemId, EveDataHandlerCore, err::EveDataHandlerError,
@@ -104,7 +104,7 @@ fn resolved_native_module_attributes_feed_both_ewar_graph_series() {
     let fit_id = fit.get_fit_id();
     let mut web = fit
         .add_module(
-            ModRack::Mid,
+            ModuleRack::Mid,
             AddMode::Equip,
             ItemTypeId::from_i32(527),
             ModuleState::Active,
@@ -126,7 +126,7 @@ fn resolved_native_module_attributes_feed_both_ewar_graph_series() {
     let mut fit = sol.get_fit(&fit_id).unwrap();
     let mut neut = fit
         .add_module(
-            ModRack::High,
+            ModuleRack::High,
             AddMode::Equip,
             ItemTypeId::from_i32(12267),
             ModuleState::Active,

@@ -9,8 +9,8 @@ pub use item_fw_effect::{FwEffect, FwEffectGetError};
 pub use item_implant::{Implant, ImplantGetError};
 pub use item_module::{Module, ModuleAddError, ModuleGetError, PyfaHeatBurnout, PyfaModuleHeat};
 pub use item_proj_effect::{ProjEffect, ProjEffectGetError};
-pub use item_rig::{Rig, RigGetError};
-pub use item_service::{Service, ServiceGetError};
+pub use item_rig::{Rig, RigAddError, RigGetError};
+pub use item_service::{Service, ServiceAddError, ServiceGetError};
 pub use item_ship::{Ship, ShipGetError};
 pub use item_skill::{Skill, SkillAddError, SkillGetError, SkillTypeIdSetError};
 pub use item_stance::{Stance, StanceGetError};
@@ -25,8 +25,8 @@ pub use shared::{
 pub use stats::{ItemStats, ItemStatsCommon, SwitchedItemStats};
 pub(in crate::api) use traits::ItemSealed;
 pub use traits::{
-    ItemAttrGetError, ItemAttrsIterError, ItemCommon, ItemEffectsIterError, ItemModifiersIterError,
-    StatItemAppliedError, StatItemError,
+    ItemAllModifiersIterError, ItemAttrGetError, ItemAttrModifiersIterError, ItemAttrsIterError, ItemCommon,
+    ItemEffectsIterError, StatItemAppliedError, StatItemError,
 };
 
 mod item;

@@ -4,7 +4,7 @@ import typing
 from fw.util import Absent, dc_to_dict
 
 if typing.TYPE_CHECKING:
-    from .opt_cap import StatsOptionCapBalance, StatsOptionCapSim
+    from .opt_cap import StatsOptionCapDelta, StatsOptionCapSim
     from .opt_dmg import StatsOptionFitDmg
     from .opt_drone_bandwidth import StatsOptionDroneBandwidth
     from .opt_ehp import StatsOptionEhp
@@ -32,9 +32,9 @@ class FitStatsOptions:
     cpu: bool | type[Absent] = Absent
     powergrid: bool | type[Absent] = Absent
     calibration: bool | type[Absent] = Absent
-    drone_bay_volume: bool | type[Absent] = Absent
+    drone_bay: bool | type[Absent] = Absent
     drone_bandwidth: bool | list[StatsOptionDroneBandwidth] | type[Absent] = Absent
-    fighter_bay_volume: bool | type[Absent] = Absent
+    fighter_bay: bool | type[Absent] = Absent
     # Fit slots
     high_slots: bool | type[Absent] = Absent
     mid_slots: bool | type[Absent] = Absent
@@ -46,11 +46,11 @@ class FitStatsOptions:
     subsystem_slots: bool | type[Absent] = Absent
     launched_drones: bool | type[Absent] = Absent
     launched_fighters: bool | type[Absent] = Absent
-    launched_light_fighters: bool | type[Absent] = Absent
     launched_heavy_fighters: bool | type[Absent] = Absent
+    launched_light_fighters: bool | type[Absent] = Absent
     launched_support_fighters: bool | type[Absent] = Absent
-    launched_st_light_fighters: bool | type[Absent] = Absent
     launched_st_heavy_fighters: bool | type[Absent] = Absent
+    launched_st_light_fighters: bool | type[Absent] = Absent
     launched_st_support_fighters: bool | type[Absent] = Absent
     # Ship tank
     resists: bool | type[Absent] = Absent
@@ -62,7 +62,7 @@ class FitStatsOptions:
     breach_resist: bool | type[Absent] = Absent
     # Ship cap
     cap_amount: bool | type[Absent] = Absent
-    cap_balance: bool | list[StatsOptionCapBalance] | type[Absent] = Absent
+    cap_delta: bool | list[StatsOptionCapDelta] | type[Absent] = Absent
     cap_sim: bool | list[StatsOptionCapSim] | type[Absent] = Absent
     neut_resist: bool | type[Absent] = Absent
     # Ship sensors

@@ -1,9 +1,9 @@
 use crate::{
     Count, PValue, UnitInterval, Value,
     stats::{
-        StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatFighterBayVolume, StatHp, StatInJam, StatJump,
+        StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatFighterBay, StatHp, StatInJam, StatJump,
         StatMining, StatOutReps, StatResists, StatResource, StatResult, StatRps, StatSensors, StatSlot,
-        err::{
+        err::core::{
             StatAgilityError, StatFitAppliedError, StatFitCharacterError, StatFitShipAppliedError, StatFitShipError,
             StatJumpError, StatMaxWarpRangeError, StatProbingSizeError, StatWarpSpeedError,
         },
@@ -32,11 +32,11 @@ pub struct FitStats {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub calibration: StatResult<StatResource, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub drone_bay_volume: StatResult<StatResource, !, !> = StatResult::NotRequested,
+    pub drone_bay: StatResult<StatResource, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub drone_bandwidth: StatResult<StatResource, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub fighter_bay_volume: StatResult<StatFighterBayVolume, !, !> = StatResult::NotRequested,
+    pub fighter_bay: StatResult<StatFighterBay, !, !> = StatResult::NotRequested,
     // Fit slots
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub high_slots: StatResult<StatSlot, !, !> = StatResult::NotRequested,
@@ -59,15 +59,15 @@ pub struct FitStats {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub launched_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub launched_light_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub launched_heavy_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
+    pub launched_light_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub launched_support_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub launched_st_light_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub launched_st_heavy_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
+    pub launched_st_light_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub launched_st_support_fighters: StatResult<StatSlot, !, !> = StatResult::NotRequested,
     // Ship tank
@@ -89,7 +89,7 @@ pub struct FitStats {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub cap_amount: StatResult<PValue, StatFitShipError<!>, !> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
-    pub cap_balance: StatResult<Value, StatFitShipAppliedError<!>, StatBrFallibleError<StatFitShipAppliedError<!>>> = StatResult::NotRequested,
+    pub cap_delta: StatResult<Value, StatFitShipAppliedError<!>, StatBrFallibleError<StatFitShipAppliedError<!>>> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]
     pub cap_sim: StatResult<StatCapSim, StatFitShipAppliedError<!>, StatBrFallibleError<StatFitShipAppliedError<!>>> = StatResult::NotRequested,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "StatResult::is_not_requested"))]

@@ -1,5 +1,6 @@
 use crate::{
-    AddedItemIdsResp, CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemTypeId, ctl::core::shared::EffectModes,
+    AddMode, CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemTypeId,
+    ctl::{AddedItemIdsResp, core::shared::EffectModes},
     err::BrResolveError,
 };
 
@@ -7,6 +8,7 @@ use crate::{
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[derive(Clone)]
 pub struct RigAddCmd {
+    add_mode: AddMode,
     type_id: ItemTypeId,
     state: Option<bool> = None,
     #[cfg_attr(feature = "serde", serde(default))]
@@ -34,10 +36,10 @@ pub struct RigAddCmdCtxFitGen<F> {
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl RigAddCmd {
-    pub fn new(type_id: ItemTypeId) -> Self {
-        Self { type_id, .. }
+    pub const fn new(add_mode: AddMode, type_id: ItemTypeId) -> Self {
+        Self { add_mode, type_id, .. }
     }
-    pub fn with_state(mut self, state: bool) -> Self {
+    pub const fn with_state(mut self, state: bool) -> Self {
         self.state = Some(state);
         self
     }
@@ -51,10 +53,10 @@ impl RigAddCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl RigAddCmd {
-    pub(in crate::ctl) fn into_ctx_fit(self, fit_id: FitId) -> RigAddCmdCtxFit {
+    pub(in crate::ctl) const fn into_ctx_fit(self, fit_id: FitId) -> RigAddCmdCtxFit {
         RigAddCmdCtxFit { fit_id, core: self }
     }
-    pub(in crate::ctl) fn into_ctx_fit_br(self, fit_id: impl Into<FitIdBr>) -> RigAddCmdCtxFitBr {
+    pub(in crate::ctl) const fn into_ctx_fit_br(self, fit_id: impl [const] Into<FitIdBr>) -> RigAddCmdCtxFitBr {
         RigAddCmdCtxFitBr {
             fit_id: fit_id.into(),
             core: self,
@@ -78,29 +80,44 @@ impl RigAddCmdCtxFitBr {
 // Execution
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl RigAddCmd {
-    pub(in crate::ctl) fn execute(self, core_fit: &mut rc::Fit) -> AddedItemIdsResp {
+    pub(in crate::ctl) fn execute(self, core_fit: &mut rc::Fit) -> Result<AddedItemIdsResp, RigAddError> {
         let Self {
+            add_mode,
             type_id,
             state,
             effect_modes,
         } = self;
-        let mut core_rig = core_fit.add_rig(type_id);
+        let mut core_rig = core_fit.add_rig(add_mode, type_id)?;
         if let Some(state) = state {
             core_rig.set_state(state);
         }
         effect_modes.apply(&mut core_rig);
-        AddedItemIdsResp::from_core_rig(core_rig)
+        Ok(AddedItemIdsResp::from_core_rig(core_rig))
     }
+}
+#[derive(thiserror::Error, Debug)]
+pub enum RigAddError {
+    #[error(transparent)]
+    RigAdd(#[from] crate::err::core::RigAddError),
 }
 
 impl RigAddCmdCtxFit {
     pub(in crate::ctl) fn execute(self, core_sol: &mut rc::Sol) -> Result<AddedItemIdsResp, FitGetRigAddError> {
         let mut core_fit = core_sol.get_fit(&self.fit_id)?;
-        Ok(self.core.execute(&mut core_fit))
+        Ok(self.core.execute(&mut core_fit)?)
     }
 }
 #[derive(thiserror::Error, Debug)]
 pub enum FitGetRigAddError {
     #[error(transparent)]
-    FitGet(#[from] rc::err::FitGetError),
+    FitGet(#[from] crate::err::core::FitGetError),
+    #[error(transparent)]
+    RigAdd(crate::err::core::RigAddError),
+}
+impl From<RigAddError> for FitGetRigAddError {
+    fn from(err: RigAddError) -> Self {
+        match err {
+            RigAddError::RigAdd(inner) => Self::RigAdd(inner),
+        }
+    }
 }

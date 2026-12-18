@@ -1,14 +1,14 @@
 use crate::{
     Movement, PValue, Ship,
-    misc::Xyz,
     sol::{SolCore, UndoStep},
     ud::UItemId,
+    util::Xyz,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl<'s> Ship<'s> {
+impl<'sol> Ship<'sol> {
     /// Set ship movement.
     pub fn set_movement(&mut self, movement: Movement) {
         self.sol

@@ -2,7 +2,6 @@ use super::StatDmgItemKinds;
 use crate::{
     MinionState, PValue, RearmMinion, Value,
     ad::{AAttrId, AEffectId, AItemId},
-    misc::DmgKinds,
     nd::NEffectOutputGetter,
     stats::{StatCritOptions, StatTimeOptions},
     svc::{
@@ -11,6 +10,7 @@ use crate::{
         vast::aggr::{SeqAccum, aggr_proj_burst},
     },
     ud::{UItem, UItemId},
+    util::DmgKinds,
 };
 
 const FIRBOLGS: [AItemId; 3] = [
@@ -36,7 +36,7 @@ pub(super) fn get_pyfa_fighter_damage(
     };
     if fighter.get_fighter_state() != MinionState::Engaging
         || sim.time.is_some_and(|time| time.into_f64() > 0.0)
-        || ctx.u_data.get_item_rearm_minion(item_uid, sim.rearm_minions) != RearmMinion::OnFirstEmpty
+        || ctx.u_data.get_item_rearm_minion_resolved(item_uid, sim.rearm_minions) != RearmMinion::OnFirstEmpty
     {
         return None;
     }

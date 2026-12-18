@@ -1,32 +1,31 @@
 pub use fit::{
-    Fit, FitFleetSetError, FitGetError, FitStats, StatFitAppliedError, StatFitCharacterError, StatFitShipAppliedError,
-    StatFitShipError,
+    Fit, FitFleetSetError, FitGetError, FitStats, FitTx, StatFitAppliedError, StatFitCharacterError,
+    StatFitShipAppliedError, StatFitShipError, TryItemAddStates, TryItemInfo,
 };
 pub use fleet::{
-    Fleet, FleetFitAddError, FleetFitGetError, FleetFitRemoveError, FleetGetError, FleetStats, StatFleetAppliedError,
+    Fleet, FleetFitAddError, FleetFitGetError, FleetFitRemoveError, FleetGetError, FleetStats, FleetTx,
+    StatFleetAppliedError,
 };
 pub use item::{
     Ability, AbilityGetError, AbilityIter, AttrMutateRawError, Autocharge, AutochargeGetError, Booster,
     BoosterGetError, Character, CharacterGetError, Charge, ChargeGetError, DormantMutation, Drone, DroneGetError,
     EffectiveMutation, Fighter, FighterGetError, FitItemAutodetectAddError, FitItemGetError, FleetItemGetError,
     FullMAttr, FullMAttrGetError, FullMAttrIter, FullMAttrValueSetError, FwEffect, FwEffectGetError, Implant,
-    ImplantGetError, Item, ItemAttrGetError, ItemAttrsIterError, ItemCommon, ItemEffectsIterError, ItemGetError,
-    ItemModifiersIterError, ItemRemoveError, ItemStats, ItemStatsCommon, Module, ModuleAddError, ModuleGetError,
-    Mutation, MutationAddError, Proj, ProjAddError, ProjEffect, ProjEffectGetError, ProjGetError, ProjIter,
-    PyfaHeatBurnout, PyfaModuleHeat, RangedProj, RangedProjIter, RawMAttr, RawMAttrGetError, RawMAttrIter, Rig,
-    RigGetError, Service, ServiceGetError, Ship, ShipGetError, SideEffect, SideEffectGetError, SideEffectIter,
-    SideEffectStr, Skill, SkillAddError, SkillGetError, SkillTypeIdSetError, Stance, StanceGetError,
-    StatItemAppliedError, StatItemError, Subsystem, SubsystemGetError, SwEffect, SwEffectGetError, SwitchedItemStats,
+    ImplantGetError, Item, ItemAllModifiersIterError, ItemAttrGetError, ItemAttrModifiersIterError, ItemAttrsIterError,
+    ItemCommon, ItemEffectsIterError, ItemGetError, ItemRemoveError, ItemStats, ItemStatsCommon, Module,
+    ModuleAddError, ModuleGetError, Mutation, MutationAddError, Proj, ProjAddError, ProjEffect, ProjEffectGetError,
+    ProjGetError, ProjIter, PyfaHeatBurnout, PyfaModuleHeat, RangedProj, RangedProjIter, RawMAttr, RawMAttrGetError,
+    RawMAttrIter, Rig, RigAddError, RigGetError, Service, ServiceAddError, ServiceGetError, Ship, ShipGetError,
+    SideEffect, SideEffectGetError, SideEffectIter, SideEffectStr, Skill, SkillAddError, SkillGetError,
+    SkillTypeIdSetError, Stance, StanceGetError, StatItemAppliedError, StatItemError, Subsystem, SubsystemGetError,
+    SwEffect, SwEffectGetError, SwitchedItemStats,
 };
 use item::{ItemSealed, get_ship_rib};
-pub use misc::{
-    AbilityId, AddMode, Affector, AttrId, AttrIdParseError, Coordinates, CustomAttrId, CustomEffectId, Direction,
-    DogmaEffectId, EffectId, EffectIdParseError, EveAttrId, ItemAttrValues, ItemEffectInfo, ItemGrpId, ItemTypeId,
-    MinionState, Modification, ModuleState, MoveMode, Movement, Op, ProjRange, RemoveMode, ServiceState,
-};
+pub use misc::{Coordinates, Direction, ItemAttrValues, ItemEffectInfo, Movement, ProjRange};
 use sol_ctl_affectors::AffectionDir;
 pub use sol_ctl_affectors::StatCtlAffectors;
 pub use sol_stats::SolStats;
+pub use sol_tx::SolTx;
 pub use util::EntityIter;
 
 mod default;

@@ -8,32 +8,24 @@ use crate::{
 impl Vast {
     pub(in crate::svc) fn item_state_activated_loaded(&mut self, item_uid: UItemId, item: &UItem, state: RState) {
         match state {
-            RState::Offline => {
-                if let UItem::Rig(rig) = item
-                    && let Some(val) = rig.get_r_item_base().unwrap().calibration_use
-                {
-                    let fit_data = self.get_fit_data_mut(rig.get_fit_uid());
-                    fit_data.rigs_offline_calibration.insert(item_uid, val);
-                }
-            }
             RState::Online => match item {
                 UItem::Fighter(fighter) => {
                     let fighter_rib = fighter.get_r_item_base().unwrap();
                     let fit_data = self.get_fit_data_mut(fighter.get_fit_uid());
-                    if fighter_rib.is_light_fighter {
-                        fit_data.light_fighters_online.insert(item_uid);
-                    }
                     if fighter_rib.is_heavy_fighter {
                         fit_data.heavy_fighters_online.insert(item_uid);
+                    }
+                    if fighter_rib.is_light_fighter {
+                        fit_data.light_fighters_online.insert(item_uid);
                     }
                     if fighter_rib.is_support_fighter {
                         fit_data.support_fighters_online.insert(item_uid);
                     }
-                    if fighter_rib.is_st_light_fighter {
-                        fit_data.st_light_fighters_online.insert(item_uid);
-                    }
                     if fighter_rib.is_st_heavy_fighter {
                         fit_data.st_heavy_fighters_online.insert(item_uid);
+                    }
+                    if fighter_rib.is_st_light_fighter {
+                        fit_data.st_light_fighters_online.insert(item_uid);
                     }
                     if fighter_rib.is_st_support_fighter {
                         fit_data.st_support_fighters_online.insert(item_uid);
@@ -168,30 +160,24 @@ impl Vast {
     }
     pub(in crate::svc) fn item_state_deactivated_loaded(&mut self, item_uid: UItemId, item: &UItem, a_state: RState) {
         match a_state {
-            RState::Offline => {
-                if let UItem::Rig(rig) = item {
-                    let fit_data = self.get_fit_data_mut(rig.get_fit_uid());
-                    fit_data.rigs_offline_calibration.remove(&item_uid);
-                }
-            }
             RState::Online => match item {
                 UItem::Fighter(fighter) => {
                     let fighter_rib = fighter.get_r_item_base().unwrap();
                     let fit_data = self.get_fit_data_mut(fighter.get_fit_uid());
-                    if fighter_rib.is_light_fighter {
-                        fit_data.light_fighters_online.remove(&item_uid);
-                    }
                     if fighter_rib.is_heavy_fighter {
                         fit_data.heavy_fighters_online.remove(&item_uid);
+                    }
+                    if fighter_rib.is_light_fighter {
+                        fit_data.light_fighters_online.remove(&item_uid);
                     }
                     if fighter_rib.is_support_fighter {
                         fit_data.support_fighters_online.remove(&item_uid);
                     }
-                    if fighter_rib.is_st_light_fighter {
-                        fit_data.st_light_fighters_online.remove(&item_uid);
-                    }
                     if fighter_rib.is_st_heavy_fighter {
                         fit_data.st_heavy_fighters_online.remove(&item_uid);
+                    }
+                    if fighter_rib.is_st_light_fighter {
+                        fit_data.st_light_fighters_online.remove(&item_uid);
                     }
                     if fighter_rib.is_st_support_fighter {
                         fit_data.st_support_fighters_online.remove(&item_uid);

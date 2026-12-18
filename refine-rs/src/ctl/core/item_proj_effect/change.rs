@@ -1,5 +1,6 @@
 use crate::{
-    ChangedItemIdsResp, CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, ctl::core::shared::EffectModes,
+    CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId,
+    ctl::{ChangedItemIdsResp, core::shared::EffectModes},
     err::BrResolveError,
 };
 
@@ -24,17 +25,6 @@ pub struct ProjEffectChangeCmdGen<I> {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-impl<I> Default for ProjEffectChangeCmdGen<I> {
-    fn default() -> Self {
-        Self {
-            type_id: Default::default(),
-            state: Default::default(),
-            add_proj_item_ids: Default::default(),
-            rm_proj_item_ids: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type ProjEffectChangeCmdCtxItem = ProjEffectChangeCmdCtxItemGen<ItemId>;
@@ -55,15 +45,26 @@ pub struct ProjEffectChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<I> Default for ProjEffectChangeCmdGen<I> {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            add_proj_item_ids: Default::default(),
+            rm_proj_item_ids: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl<I> ProjEffectChangeCmdGen<I> {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
+    pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
         self
     }
-    pub fn with_state(mut self, state: bool) -> Self {
+    pub const fn with_state(mut self, state: bool) -> Self {
         self.state = Some(state);
         self
     }
@@ -85,12 +86,15 @@ impl<I> ProjEffectChangeCmdGen<I> {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ProjEffectChangeCmd {
-    pub(in crate::ctl) fn into_ctx_item(self, item_id: ItemId) -> ProjEffectChangeCmdCtxItem {
+    pub(in crate::ctl) const fn into_ctx_item(self, item_id: ItemId) -> ProjEffectChangeCmdCtxItem {
         ProjEffectChangeCmdCtxItem { item_id, core: self }
     }
 }
 impl ProjEffectChangeCmdBr {
-    pub(in crate::ctl) fn into_ctx_item_br(self, item_id: impl Into<ItemIdBr>) -> ProjEffectChangeCmdCtxItemBr {
+    pub(in crate::ctl) const fn into_ctx_item_br(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> ProjEffectChangeCmdCtxItemBr {
         ProjEffectChangeCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -139,7 +143,7 @@ impl ProjEffectChangeCmd {
             match core_proj_effect.get_proj(projectee_item_id) {
                 Ok(core_proj) => core_proj.remove(),
                 // Silently accept failure due to missing projection
-                Err(rc::err::ProjGetError::ProjectionNotFound(..)) => (),
+                Err(crate::err::core::ProjGetError::ProjectionNotFound(..)) => (),
                 Err(err) => return Err(err.into()),
             }
         }
@@ -154,7 +158,7 @@ impl ProjEffectChangeCmd {
             match core_proj_effect.add_proj(projectee_item_id) {
                 Ok(..) => (),
                 // Silently accept failure due to existing projection
-                Err(rc::err::ProjAddError::ProjectionAlreadyExists(..)) => (),
+                Err(crate::err::core::ProjAddError::ProjectionAlreadyExists(..)) => (),
                 Err(err) => return Err(err.into()),
             }
         }
@@ -164,11 +168,11 @@ impl ProjEffectChangeCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum ProjEffectChangeError {
     #[error(transparent)]
-    ItemIsNotProjEffect(#[from] rc::err::ItemKindMatchError),
+    ItemIsNotProjEffect(#[from] crate::err::core::ItemKindMatchError),
     #[error("failed to add projection")]
-    ProjAdd(#[from] rc::err::ProjAddError),
+    ProjAdd(#[from] crate::err::core::ProjAddError),
     #[error("failed to remove projection")]
-    ProjRemove(#[from] rc::err::ProjGetError),
+    ProjRemove(#[from] crate::err::core::ProjGetError),
 }
 
 impl ProjEffectChangeCmdCtxItem {
@@ -183,13 +187,13 @@ impl ProjEffectChangeCmdCtxItem {
 #[derive(thiserror::Error, Debug)]
 pub enum ItemGetProjEffectChangeError {
     #[error(transparent)]
-    ItemGet(#[from] rc::err::ItemGetError),
+    ItemGet(#[from] crate::err::core::ItemGetError),
     #[error(transparent)]
-    ItemIsNotProjEffect(rc::err::ItemKindMatchError),
+    ItemIsNotProjEffect(crate::err::core::ItemKindMatchError),
     #[error("failed to add projection")]
-    ProjAdd(#[source] rc::err::ProjAddError),
+    ProjAdd(#[source] crate::err::core::ProjAddError),
     #[error("failed to remove projection")]
-    ProjRemove(#[source] rc::err::ProjGetError),
+    ProjRemove(#[source] crate::err::core::ProjGetError),
 }
 impl From<ProjEffectChangeError> for ItemGetProjEffectChangeError {
     fn from(err: ProjEffectChangeError) -> Self {

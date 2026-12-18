@@ -1,14 +1,14 @@
 use crate::{
     Fighter, Movement, PValue,
-    misc::Xyz,
     sol::{SolCore, UndoStep},
     ud::UItemId,
+    util::Xyz,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl<'s> Fighter<'s> {
+impl<'sol> Fighter<'sol> {
     /// Set fighter movement.
     pub fn set_movement(&mut self, movement: Movement) {
         self.sol

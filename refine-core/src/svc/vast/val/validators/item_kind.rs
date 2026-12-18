@@ -1,11 +1,11 @@
 use itertools::Itertools;
 
 use crate::{
-    ItemId, ModRack,
+    DetectedItemKind, ItemId, ModuleRack,
     svc::{SvcCtx, vast::VastFitData},
     ud::{UItemId, UModule},
     util::RSet,
-    val::{DetectedItemKind, ValResult},
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -33,6 +33,12 @@ pub struct ValItemKindItemInfo {
     pub kind: Option<DetectedItemKind>,
     /// Expected item kind for position it was put in.
     pub expected_kind: DetectedItemKind,
+}
+
+impl ValFailItemIterator for ValItemKindFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.item_kinds.iter().map(|item| item.item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -127,8 +133,8 @@ impl VastFitData {
 
 fn get_module_expected_kind(module: &UModule) -> DetectedItemKind {
     match module.get_rack() {
-        ModRack::High => DetectedItemKind::ModuleHigh,
-        ModRack::Mid => DetectedItemKind::ModuleMid,
-        ModRack::Low => DetectedItemKind::ModuleLow,
+        ModuleRack::High => DetectedItemKind::ModuleHigh,
+        ModuleRack::Mid => DetectedItemKind::ModuleMid,
+        ModuleRack::Low => DetectedItemKind::ModuleLow,
     }
 }

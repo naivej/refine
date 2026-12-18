@@ -1,7 +1,7 @@
 use crate::{
     err::BrResolveError,
     stats::{
-        StatOptionCapBlc, StatOptionCapSim, StatOptionDroneBandwidth, StatOptionEhp, StatOptionErps, StatOptionExt,
+        StatOptionCapDelta, StatOptionCapSim, StatOptionDroneBandwidth, StatOptionEhp, StatOptionErps, StatOptionExt,
         StatOptionFitDmg, StatOptionFitMining, StatOptionFitOutCps, StatOptionFitOutNps, StatOptionFitOutRps,
         StatOptionIncomingJam, StatOptionInt, StatOptionJump, StatOptionMass, StatOptionRps,
     },
@@ -18,9 +18,9 @@ pub(in crate::stats) struct FitStatsOptionsResolved {
     pub(super) cpu: bool,
     pub(super) powergrid: bool,
     pub(super) calibration: bool,
-    pub(super) drone_bay_volume: bool,
+    pub(super) drone_bay: bool,
     pub(super) drone_bandwidth: Option<Vec<StatOptionDroneBandwidth>>,
-    pub(super) fighter_bay_volume: bool,
+    pub(super) fighter_bay: bool,
     // Fit slots
     pub(super) high_slots: bool,
     pub(super) mid_slots: bool,
@@ -32,11 +32,11 @@ pub(in crate::stats) struct FitStatsOptionsResolved {
     pub(super) subsystem_slots: bool,
     pub(super) launched_drones: bool,
     pub(super) launched_fighters: bool,
-    pub(super) launched_light_fighters: bool,
     pub(super) launched_heavy_fighters: bool,
+    pub(super) launched_light_fighters: bool,
     pub(super) launched_support_fighters: bool,
-    pub(super) launched_st_light_fighters: bool,
     pub(super) launched_st_heavy_fighters: bool,
+    pub(super) launched_st_light_fighters: bool,
     pub(super) launched_st_support_fighters: bool,
     // Ship tank
     pub(super) resists: bool,
@@ -48,7 +48,7 @@ pub(in crate::stats) struct FitStatsOptionsResolved {
     pub(super) breach_resist: bool,
     // Ship cap
     pub(super) cap_amount: bool,
-    pub(super) cap_balance: Option<Vec<Result<StatOptionCapBlc, BrResolveError>>>,
+    pub(super) cap_delta: Option<Vec<Result<StatOptionCapDelta, BrResolveError>>>,
     pub(super) cap_sim: Option<Vec<Result<StatOptionCapSim, BrResolveError>>>,
     pub(super) neut_resist: bool,
     // Ship sensors
@@ -95,9 +95,9 @@ impl FitStatsOptionsResolved {
             cpu: default,
             powergrid: default,
             calibration: default,
-            drone_bay_volume: default,
+            drone_bay: default,
             drone_bandwidth: StatOptionExt::blank_from_default(default),
-            fighter_bay_volume: default,
+            fighter_bay: default,
             // Fit slots
             high_slots: default,
             mid_slots: default,
@@ -109,11 +109,11 @@ impl FitStatsOptionsResolved {
             subsystem_slots: default,
             launched_drones: default,
             launched_fighters: default,
-            launched_light_fighters: default,
             launched_heavy_fighters: default,
+            launched_light_fighters: default,
             launched_support_fighters: default,
-            launched_st_light_fighters: default,
             launched_st_heavy_fighters: default,
+            launched_st_light_fighters: default,
             launched_st_support_fighters: default,
             // Ship tank
             resists: default,
@@ -125,7 +125,7 @@ impl FitStatsOptionsResolved {
             breach_resist: default,
             // Ship cap
             cap_amount: default,
-            cap_balance: StatOptionInt::blank_from_default(default),
+            cap_delta: StatOptionInt::blank_from_default(default),
             cap_sim: StatOptionInt::blank_from_default(default),
             neut_resist: default,
             // Ship sensors
@@ -167,7 +167,7 @@ impl FitStatsOptionsResolved {
             ehp,
             rps,
             erps,
-            cap_balance,
+            cap_delta,
             cap_sim,
             incoming_jam,
             mass,
@@ -176,8 +176,8 @@ impl FitStatsOptionsResolved {
             cpu: _,
             powergrid: _,
             calibration: _,
-            drone_bay_volume: _,
-            fighter_bay_volume: _,
+            drone_bay: _,
+            fighter_bay: _,
             high_slots: _,
             mid_slots: _,
             low_slots: _,
@@ -188,11 +188,11 @@ impl FitStatsOptionsResolved {
             subsystem_slots: _,
             launched_drones: _,
             launched_fighters: _,
-            launched_light_fighters: _,
             launched_heavy_fighters: _,
+            launched_light_fighters: _,
             launched_support_fighters: _,
-            launched_st_light_fighters: _,
             launched_st_heavy_fighters: _,
+            launched_st_light_fighters: _,
             launched_st_support_fighters: _,
             resists: _,
             hp: _,
@@ -230,7 +230,7 @@ impl FitStatsOptionsResolved {
         StatOptionExt::complete_blank_with_default(ehp);
         StatOptionExt::complete_blank_with_default(rps);
         StatOptionExt::complete_blank_with_default(erps);
-        StatOptionInt::complete_blank_with_default(cap_balance);
+        StatOptionInt::complete_blank_with_default(cap_delta);
         StatOptionInt::complete_blank_with_default(cap_sim);
         StatOptionExt::complete_blank_with_default(incoming_jam);
         StatOptionExt::complete_blank_with_default(mass);
@@ -252,9 +252,9 @@ impl FitStatsOptionsResolved {
             cpu,
             powergrid,
             calibration,
-            drone_bay_volume,
+            drone_bay,
             drone_bandwidth,
-            fighter_bay_volume,
+            fighter_bay,
             high_slots,
             mid_slots,
             low_slots,
@@ -265,11 +265,11 @@ impl FitStatsOptionsResolved {
             subsystem_slots,
             launched_drones,
             launched_fighters,
-            launched_light_fighters,
             launched_heavy_fighters,
+            launched_light_fighters,
             launched_support_fighters,
-            launched_st_light_fighters,
             launched_st_heavy_fighters,
+            launched_st_light_fighters,
             launched_st_support_fighters,
             resists,
             hp,
@@ -279,7 +279,7 @@ impl FitStatsOptionsResolved {
             erps,
             breach_resist,
             cap_amount,
-            cap_balance,
+            cap_delta,
             cap_sim,
             neut_resist,
             locks,
@@ -316,9 +316,9 @@ impl FitStatsOptionsResolved {
             || *cpu
             || *powergrid
             || *calibration
-            || *drone_bay_volume
+            || *drone_bay
             || drone_bandwidth.is_some()
-            || *fighter_bay_volume
+            || *fighter_bay
             // Fit slots
             || *high_slots
             || *mid_slots
@@ -330,11 +330,11 @@ impl FitStatsOptionsResolved {
             || *subsystem_slots
             || *launched_drones
             || *launched_fighters
-            || *launched_light_fighters
             || *launched_heavy_fighters
+            || *launched_light_fighters
             || *launched_support_fighters
-            || *launched_st_light_fighters
             || *launched_st_heavy_fighters
+            || *launched_st_light_fighters
             || *launched_st_support_fighters
             // Ship tank
             || *resists
@@ -346,7 +346,7 @@ impl FitStatsOptionsResolved {
             || *breach_resist
             // Ship cap
             || *cap_amount
-            || cap_balance.is_some()
+            || cap_delta.is_some()
             || cap_sim.is_some()
             || *neut_resist
             // Ship sensors

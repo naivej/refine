@@ -1,11 +1,11 @@
 pub use activation_blocked::ValActivationBlockedFail;
 pub use capital_module::{ValCapitalModFail, ValCapitalModInfo};
 pub(in crate::svc::vast) use capital_module::{is_capital_module, is_ship_subcap};
-pub(in crate::svc::vast) use charge_group::is_charge_group_mismatch;
+pub(crate) use charge_group::is_charge_group_mismatch;
 pub use charge_group::{ValChargeGroupChargeInfo, ValChargeGroupFail};
-pub(in crate::svc::vast) use charge_size::is_charge_size_mismatch;
+pub(crate) use charge_size::is_charge_size_mismatch;
 pub use charge_size::{ValChargeSizeChargeInfo, ValChargeSizeFail};
-pub(in crate::svc::vast) use charge_volume::is_charge_volume_mismatch;
+pub(crate) use charge_volume::is_charge_volume_mismatch;
 pub use charge_volume::{ValChargeVolumeChargeInfo, ValChargeVolumeFail};
 pub use cloaking_blocked::ValCloakingBlockedFail;
 pub(in crate::svc::vast) use drone_group::is_drone_group_mismatch;
@@ -31,8 +31,8 @@ pub(in crate::svc::vast) use rig_size::{get_fit_ship_rig_size, is_rig_size_misma
 pub(in crate::svc::vast) use sec_zone_effect::EffectSecZoneInfo;
 pub use sec_zone_effect::{ValEffectSecZoneEffectInfo, ValEffectSecZoneFail, ValEffectSecZoneItemInfo};
 pub use sec_zone_item::{ValItemSecZoneFail, ValItemSecZoneItemInfo};
+pub(in crate::svc::vast) use ship_limit::get_fit_ship_type_group;
 pub use ship_limit::{ValShipLimitFail, ValShipLimitItemInfo};
-pub(in crate::svc::vast) use ship_limit::{get_fit_ship_type_group, is_ship_limit_met};
 pub use ship_stance::ValShipStanceFail;
 pub use skill_reqs::{ValSrqFail, ValSrqItemInfo, ValSrqSkillInfo};
 pub(in crate::svc::vast) use skill_reqs::{ValSrqSkillStored, is_skill_level_missing};

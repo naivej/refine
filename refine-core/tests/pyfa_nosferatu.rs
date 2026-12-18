@@ -1,11 +1,11 @@
 //! Public capacitor APIs for the Kestrel NOS witness and the ordinary combat override.
 use refine_core::{
-    AddMode, AttrId, EveAttrId, FitId, ItemCommon, ItemTypeId, ModRack, ModuleState, PValue, SolOwned, Src,
+    AddMode, AttrId, EveAttrId, FitId, ItemCommon, ItemTypeId, ModuleRack, ModuleState, PValue, SolOwned, Src,
     ed::{
         EAttr, EAttrId, EData, EEffect, EEffectCatId, EEffectId, EFloat, EItem, EItemAttr, EItemCatId, EItemEffect,
         EItemGroup, EItemGrpId, EItemId, EveDataHandlerCore, err::EveDataHandlerError,
     },
-    stats::{StatCapBlcSrcKinds, StatCapSimTraceRequest},
+    stats::{StatCapDeltaSrcKinds, StatCapSimTraceRequest},
 };
 
 const CAPACITOR_NEED: AttrId = AttrId::Eve(EveAttrId::from_i32(6));
@@ -94,13 +94,13 @@ impl EveDataHandlerCore for NosferatuData {
 }
 
 fn drain(sol: &mut SolOwned, fit_id: FitId, pyfa: bool) -> f64 {
-    let sources = StatCapBlcSrcKinds::new(false)
+    let sources = StatCapDeltaSrcKinds::new(false)
         .with_incoming_neuts(true)
         .with_pyfa_incoming_nosferatu(pyfa);
     -sol.get_fit(&fit_id)
         .unwrap()
         .stats()
-        .get_stat_cap_balance(sources, Default::default())
+        .get_stat_cap_delta(sources, Default::default(), &[])
         .unwrap()
         .into_f64()
 }
@@ -134,7 +134,7 @@ fn pyfa_nosferatu_projects_at_optimal_and_falloff_with_or_without_combat_overrid
         source.set_ship(ItemTypeId::from_i32(602), None, None);
         let mut nos = source
             .add_module(
-                ModRack::High,
+                ModuleRack::High,
                 AddMode::Equip,
                 ItemTypeId::from_i32(13001),
                 ModuleState::Active,
@@ -156,6 +156,19 @@ fn pyfa_nosferatu_projects_at_optimal_and_falloff_with_or_without_combat_overrid
                 .unwrap()
                 .set_range(PValue::from_f64_checked(range).unwrap());
             assert_eq!(drain(&mut sol, target_fit, true), amount / 2.5);
+            // Upstream exclusions must win even with Pyfa's unconditional drain.
+            let sources = StatCapDeltaSrcKinds::new(false)
+                .with_incoming_neuts(true)
+                .with_pyfa_incoming_nosferatu(true);
+            assert_eq!(
+                sol.get_fit(&target_fit)
+                    .unwrap()
+                    .stats()
+                    .get_stat_cap_delta(sources, Default::default(), &[nos_id])
+                    .unwrap()
+                    .into_f64(),
+                0.0
+            );
             let ordinary = if nos_override { amount / 2.5 } else { 0.0 };
             assert_eq!(drain(&mut sol, target_fit, false), ordinary);
             assert_eq!(first_events(&mut sol, target_fit), [(0.0, 100.0 - amount)]);

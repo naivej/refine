@@ -33,7 +33,7 @@ pub(crate) use item::ItemStatsOptionsGen;
 pub use item::{ItemStats, ItemStatsCmd, ItemStatsCmdBr, ItemStatsOptions, ItemStatsOptionsBr, ItemStatsResp};
 pub(in crate::stats) use option::StatOptionInt;
 pub use option::{
-    StatItemStateOptions, StatOptionCapBlc, StatOptionCapBlcBr, StatOptionCapSim, StatOptionCapSimBr,
+    StatItemStateOptions, StatOptionCapDelta, StatOptionCapDeltaBr, StatOptionCapSim, StatOptionCapSimBr,
     StatOptionDroneBandwidth, StatOptionEhp, StatOptionErps, StatOptionExt, StatOptionFitDmg, StatOptionFitDmgBr,
     StatOptionFitMining, StatOptionFitOutCps, StatOptionFitOutCpsBr, StatOptionFitOutNps, StatOptionFitOutNpsBr,
     StatOptionFitOutRps, StatOptionFitOutRpsBr, StatOptionIncomingJam, StatOptionItemDmg, StatOptionItemDmgBr,
@@ -41,17 +41,18 @@ pub use option::{
     StatOptionItemOutRps, StatOptionItemOutRpsBr, StatOptionJump, StatOptionJumpBr, StatOptionMass, StatOptionRps,
 };
 pub(crate) use option::{
-    StatOptionCapBlcGen, StatOptionCapSimGen, StatOptionFitDmgGen, StatOptionFitOutCpsGen, StatOptionFitOutNpsGen,
+    StatOptionCapDeltaGen, StatOptionCapSimGen, StatOptionFitDmgGen, StatOptionFitOutCpsGen, StatOptionFitOutNpsGen,
     StatOptionFitOutRpsGen, StatOptionItemDmgGen, StatOptionItemOutCpsGen, StatOptionItemOutNpsGen,
     StatOptionItemOutRpsGen, StatOptionJumpGen,
 };
 pub use rc::stats::{
-    StatCapBlcSrcKinds, StatCapSim, StatCapSimStagger, StatCritOptions, StatCtlAffectors, StatDmgItemKinds, StatEhp,
-    StatEhpLayer, StatErps, StatErpsLayer, StatErpsLayerRegen, StatFighterBayVolume, StatHp, StatHpLayer, StatInJam,
-    StatItemChargeOptions, StatJump, StatJumpConduit, StatJumpPortal, StatJumpRange, StatJumpSelf, StatMining,
-    StatMiningEntry, StatMiningItemKinds, StatMiningResourceKind, StatNeutItemKinds, StatOutRepItemKinds, StatOutReps,
-    StatResists, StatResistsLayer, StatResource, StatRps, StatRpsLayer, StatRpsLayerRegen, StatSensors,
-    StatSensorsKind, StatSlot, StatTime, StatTimeOptions, StatTimeOptionsBurst, StatTimeOptionsSim,
+    StatCapDeltaNosfs, StatCapDeltaRegen, StatCapDeltaSrcKinds, StatCapSim, StatCapSimStagger, StatCritOptions,
+    StatCtlAffectors, StatDmgItemKinds, StatEhp, StatEhpLayer, StatErps, StatErpsLayer, StatErpsLayerRegen,
+    StatFighterBay, StatHp, StatHpLayer, StatInJam, StatItemChargeOptions, StatJump, StatJumpConduit, StatJumpPortal,
+    StatJumpRange, StatJumpSelf, StatMining, StatMiningEntry, StatMiningItemKinds, StatMiningResourceKind,
+    StatNeutItemKinds, StatOutRepItemKinds, StatOutReps, StatResists, StatResistsLayer, StatResource, StatRps,
+    StatRpsLayer, StatRpsLayerRegen, StatSensors, StatSensorsKind, StatSlot, StatTime, StatTimeOptions,
+    StatTimeOptionsBurst, StatTimeOptionsSim,
 };
 pub use result_details::{
     StatBrFallibleError, StatDmg, StatDmgEntry, StatDmgEntryBreacher, StatDmgEntryBreacherRaw, StatResult,

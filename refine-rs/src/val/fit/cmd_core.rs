@@ -19,15 +19,7 @@ pub struct FitValCmdGen<I> {
     #[cfg_attr(feature = "serde", serde(default))]
     options: ValOptions<I>,
     #[cfg_attr(feature = "serde", serde(default))]
-    info_mode: ValResultMode,
-}
-impl<I> Default for FitValCmdGen<I> {
-    fn default() -> Self {
-        Self {
-            options: Default::default(),
-            info_mode: Default::default(),
-        }
-    }
+    result_mode: ValResultMode,
 }
 
 // Extra context commands
@@ -49,16 +41,27 @@ pub struct FitValCmdCtxFitGen<F, I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<I> Default for FitValCmdGen<I> {
+    fn default() -> Self {
+        Self {
+            options: Default::default(),
+            result_mode: Default::default(),
+        }
+    }
+}
 impl<I> FitValCmdGen<I> {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_options(mut self, options: ValOptions<I>) -> Self {
+    pub const fn with_options(mut self, options: ValOptions<I>) -> Self
+    where
+        I: [const] std::marker::Destruct,
+    {
         self.options = options;
         self
     }
-    pub fn with_info_mode(mut self, info_mode: ValResultMode) -> Self {
-        self.info_mode = info_mode;
+    pub const fn with_result_mode(mut self, result_mode: ValResultMode) -> Self {
+        self.result_mode = result_mode;
         self
     }
 }
@@ -67,7 +70,7 @@ impl<I> FitValCmdGen<I> {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FitValCmdBr {
-    pub(in crate::val) fn into_ctx_item_br(self, fit_id: impl Into<FitIdBr>) -> FitValCmdCtxFitBr {
+    pub(in crate::val) const fn into_ctx_item_br(self, fit_id: impl [const] Into<FitIdBr>) -> FitValCmdCtxFitBr {
         FitValCmdCtxFitBr {
             fit_id: fit_id.into(),
             core: self,
@@ -84,7 +87,7 @@ impl FitValCmdBr {
             options: self
                 .options
                 .filter_map_item_ids(|item_id_br| resps.resolve_item_id(item_id_br).ok()),
-            info_mode: self.info_mode,
+            result_mode: self.result_mode,
         }
     }
 }
@@ -103,7 +106,7 @@ impl FitValCmdCtxFitBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FitValCmd {
     pub(crate) fn execute(self, core_fit: &mut rc::Fit) -> FitValResult {
-        match self.info_mode {
+        match self.result_mode {
             ValResultMode::Simple => FitValResult {
                 passed: core_fit.validate_fast(&self.options),
                 details: None,
@@ -128,5 +131,5 @@ impl FitValCmdCtxFit {
 #[derive(thiserror::Error, Debug)]
 pub enum FitGetFitValError {
     #[error(transparent)]
-    FitGet(#[from] rc::err::FitGetError),
+    FitGet(#[from] crate::err::core::FitGetError),
 }

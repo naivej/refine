@@ -1,12 +1,12 @@
 use crate::{
-    AddMode, AttrId, EveAttrId, ItemCommon, ItemTypeId, ModRack, ModuleState,
+    AddMode, AttrId, EveAttrId, ItemCommon, ItemTypeId, ModuleRack, ModuleState,
     OptionExt::Enabled,
     SolOwned, Src,
     ed::{
         EAttr, EAttrId, EData, EEffect, EEffectCatId, EEffectId, EFloat, EItem, EItemAttr, EItemCatId, EItemEffect,
         EItemGroup, EItemGrpId, EItemId, EveDataHandlerCore, err::EveDataHandlerError,
     },
-    val::{ValOptions, ValResult},
+    val::{ValKind, ValOptions, ValResult},
 };
 
 const SHIP: EItemId = EItemId::from_i32(602);
@@ -92,15 +92,15 @@ fn opt_in_fitting_rounding_keeps_attributes_stats_and_validators_consistent() {
         let mut fit = sol.add_fit();
         fit.set_ship(ItemTypeId::from_i32(SHIP.into_i32()), None, None);
         fit.add_module(
-            ModRack::High,
+            ModuleRack::High,
             AddMode::Equip,
             ItemTypeId::from_i32(MODULE.into_i32()),
             ModuleState::Online,
         )
         .unwrap();
         let options = ValOptions::with_override_capacity(false, 2)
-            .with_cpu(Enabled)
-            .with_powergrid(Enabled);
+            .with_override(ValKind::Cpu, Enabled)
+            .with_override(ValKind::Powergrid, Enabled);
         assert_eq!(fit.validate_fast(&options), valid);
         let verbose = fit.validate_verbose(&options);
         assert!(!verbose.cpu.is_failed());

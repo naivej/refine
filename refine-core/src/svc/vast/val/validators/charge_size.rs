@@ -4,7 +4,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -34,6 +34,12 @@ pub struct ValChargeSizeChargeInfo {
     pub charge_size: Value,
     /// Size value allowed by module.
     pub allowed_size: Value,
+}
+
+impl ValFailItemIterator for ValChargeSizeFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.charges.iter().map(|charge| charge.charge_item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -94,7 +100,7 @@ impl VastFitData {
 }
 
 // Charge size mismatch happens when parent module requires some charge size
-pub(in crate::svc::vast) fn is_charge_size_mismatch(cont_rib: &RItemBase, charge_rib: &RItemBase) -> bool {
+pub(crate) fn is_charge_size_mismatch(cont_rib: &RItemBase, charge_rib: &RItemBase) -> bool {
     match cont_rib.charge_size {
         Some(cont_size) => cont_size != get_charge_size(charge_rib),
         None => false,

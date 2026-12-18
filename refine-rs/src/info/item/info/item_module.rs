@@ -3,9 +3,10 @@ use rc::{ItemCommon, Lender};
 #[cfg(feature = "serde")]
 use crate::ItemKind;
 use crate::{
-    ChargeInfo, Count, EffectId, EffectMode, FitId, ItemId, ItemInfoFull, ItemInfoMode, ItemMutationInfo,
-    ItemSpoolInfo, ItemTypeId, ModRack, ModuleState, OptionalReload, RackPos, RangedProjInfo, Spool, TriStateField,
-    shared::OvrdMapLight,
+    Count, EffectId, EffectMode, FitId, ItemId, ItemSpoolInfo, ItemTypeId, ModuleRack, ModuleState, OptionalReload,
+    RackPos, Spool, TriStateField,
+    info::{ChargeInfo, ItemInfoFull, ItemInfoMode, ItemMutationInfo, RangedProjInfo},
+    util::OvrdMapLight,
 };
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
@@ -15,18 +16,18 @@ pub struct ModuleInfo {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub charge: Option<ChargeInfo>,
     #[cfg_attr(feature = "serde", serde(flatten, skip_serializing_if = "Option::is_none"))]
-    pub extended: Option<ModuleInfoExt>,
+    pub partial: Option<ModuleInfoPartial>,
 }
 
 #[cfg_attr(feature = "serde", cfg_eval, serde_with::serde_as, derive(serde::Serialize))]
 #[derive(Clone)]
-pub struct ModuleInfoExt {
+pub struct ModuleInfoPartial {
     #[cfg(feature = "serde")]
     kind: ItemKind,
     pub type_id: ItemTypeId,
     pub fit_id: FitId,
     pub state: ModuleState,
-    pub rack: ModRack,
+    pub rack: ModuleRack,
     pub pos: RackPos,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub mutation: Option<ItemMutationInfo>,
@@ -35,12 +36,13 @@ pub struct ModuleInfoExt {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "TriStateField::is_absent"))]
     pub charged_cycles: TriStateField<Count>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    pub spool_cycles: Option<ItemSpoolInfo>,
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub spool_override: Option<Spool>,
-    pub optional_reload: OptionalReload,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub spool_effective: Option<ItemSpoolInfo>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub optional_reload_override: Option<OptionalReload>,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub optional_reload_effective: Option<OptionalReload>,
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Vec::is_empty"))]
     pub projs: Vec<RangedProjInfo>,
     #[cfg_attr(
@@ -70,7 +72,7 @@ impl ModuleInfo {
         Self {
             id: module_id,
             charge: charge_info,
-            extended: match module_info_mode {
+            partial: match module_info_mode {
                 ItemInfoMode::Id => None,
                 ItemInfoMode::Partial | ItemInfoMode::Full => {
                     let charge_count = match has_charge {
@@ -87,7 +89,7 @@ impl ModuleInfo {
                         },
                         false => TriStateField::Absent,
                     };
-                    Some(ModuleInfoExt {
+                    Some(ModuleInfoPartial {
                         #[cfg(feature = "serde")]
                         kind: ItemKind::Module,
                         type_id: core_module.get_type_id(),
@@ -98,10 +100,10 @@ impl ModuleInfo {
                         mutation: core_module.get_mutation().map(ItemMutationInfo::try_from_core),
                         charge_count,
                         charged_cycles: charged_cycle_count,
-                        spool_cycles: core_module.get_spool_cycle_count(),
                         spool_override: core_module.get_spool_override(),
-                        optional_reload: core_module.get_optional_reload(),
+                        spool_effective: core_module.get_spool_info_effective(),
                         optional_reload_override: core_module.get_optional_reload_override(),
+                        optional_reload_effective: core_module.get_optional_reload_effective(),
                         projs: core_module
                             .iter_projs()
                             .map_into_iter(RangedProjInfo::from_core)

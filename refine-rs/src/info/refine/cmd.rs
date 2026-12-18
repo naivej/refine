@@ -1,7 +1,8 @@
 use futures_util::StreamExt;
 
 use crate::{
-    FitInfoMode, FleetInfoMode, ItemInfoMode, Refine, RefineInfo, SolInfo, SolInfoCmd, SolInfoExt, SolInfoMode,
+    Refine,
+    info::{FitInfoMode, FleetInfoMode, ItemInfoMode, RefineInfo, SolInfo, SolInfoCmd, SolInfoMode, SolInfoPartial},
     src::{SrcInfo, SrcInfoMode},
 };
 
@@ -9,7 +10,7 @@ use crate::{
 ///
 /// Fleet, fit and item info modes apply to all solar systems. There are no per-ID overrides, since
 /// those IDs are unique only within a solar system.
-#[derive(Copy, Clone, Default)]
+#[derive(Copy, Clone)]
 pub struct RefineInfoCmd {
     src_mode: SrcInfoMode,
     sol_mode: SolInfoMode,
@@ -21,27 +22,38 @@ pub struct RefineInfoCmd {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for RefineInfoCmd {
+    fn default() -> Self {
+        Self {
+            src_mode: Default::default(),
+            sol_mode: Default::default(),
+            fleet_mode: Default::default(),
+            fit_mode: Default::default(),
+            item_mode: Default::default(),
+        }
+    }
+}
 impl RefineInfoCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_src(mut self, mode: SrcInfoMode) -> Self {
+    pub const fn with_src(mut self, mode: SrcInfoMode) -> Self {
         self.src_mode = mode;
         self
     }
-    pub fn with_sol(mut self, mode: SolInfoMode) -> Self {
+    pub const fn with_sol(mut self, mode: SolInfoMode) -> Self {
         self.sol_mode = mode;
         self
     }
-    pub fn with_fleet(mut self, mode: FleetInfoMode) -> Self {
+    pub const fn with_fleet(mut self, mode: FleetInfoMode) -> Self {
         self.fleet_mode = mode;
         self
     }
-    pub fn with_fit(mut self, mode: FitInfoMode) -> Self {
+    pub const fn with_fit(mut self, mode: FitInfoMode) -> Self {
         self.fit_mode = mode;
         self
     }
-    pub fn with_item(mut self, mode: ItemInfoMode) -> Self {
+    pub const fn with_item(mut self, mode: ItemInfoMode) -> Self {
         self.item_mode = mode;
         self
     }
@@ -80,13 +92,13 @@ impl RefineInfoCmd {
             // ID and source alias are available without waiting for solar system locks
             SolInfoMode::Id => guarded_inner_sols
                 .into_iter()
-                .map(|(sol_id, _)| SolInfo::from_id_and_ext(sol_id, None))
+                .map(|(sol_id, _)| SolInfo::from_id_and_partial(sol_id, None))
                 .collect(),
             SolInfoMode::Partial => guarded_inner_sols
                 .into_iter()
                 .map(|(sol_id, guarded_inner_sol)| {
-                    let sol_info_ext = SolInfoExt::from_src_alias(guarded_inner_sol.get_src_alias());
-                    SolInfo::from_id_and_ext(sol_id, Some(sol_info_ext))
+                    let sol_info_partial = SolInfoPartial::from_src_alias(guarded_inner_sol.get_src_alias());
+                    SolInfo::from_id_and_partial(sol_id, Some(sol_info_partial))
                 })
                 .collect(),
             SolInfoMode::Full => {

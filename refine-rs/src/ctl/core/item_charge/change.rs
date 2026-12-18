@@ -1,11 +1,12 @@
 use crate::{
-    ChangedItemIdsResp, CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, ctl::core::shared::EffectModes,
+    CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId,
+    ctl::{ChangedItemIdsResp, core::shared::EffectModes},
     err::BrResolveError,
 };
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct ChargeChangeCmd {
     type_id: Option<ItemTypeId>,
     state: Option<bool>,
@@ -32,15 +33,24 @@ pub struct ChargeChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for ChargeChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl ChargeChangeCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
+    pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
         self
     }
-    pub fn with_state(mut self, state: bool) -> Self {
+    pub const fn with_state(mut self, state: bool) -> Self {
         self.state = Some(state);
         self
     }
@@ -54,10 +64,13 @@ impl ChargeChangeCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ChargeChangeCmd {
-    pub(in crate::ctl) fn into_ctx_item(self, item_id: ItemId) -> ChargeChangeCmdCtxItem {
+    pub(in crate::ctl) const fn into_ctx_item(self, item_id: ItemId) -> ChargeChangeCmdCtxItem {
         ChargeChangeCmdCtxItem { item_id, core: self }
     }
-    pub(in crate::ctl) fn into_ctx_item_br(self, item_id: impl Into<ItemIdBr>) -> ChargeChangeCmdCtxItemBr {
+    pub(in crate::ctl) const fn into_ctx_item_br(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> ChargeChangeCmdCtxItemBr {
         ChargeChangeCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -101,7 +114,7 @@ impl ChargeChangeCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum ChargeChangeError {
     #[error(transparent)]
-    ItemIsNotCharge(#[from] rc::err::ItemKindMatchError),
+    ItemIsNotCharge(#[from] crate::err::core::ItemKindMatchError),
 }
 
 impl ChargeChangeCmdCtxItem {
@@ -125,15 +138,15 @@ impl ChargeChangeCmdCtxItem {
     }
 }
 
-pub type ItemGetChargeChangeError = GenItemGetChargeChangeError<rc::err::ItemGetError>;
-pub type FitItemGetChargeChangeError = GenItemGetChargeChangeError<rc::err::FitItemGetError>;
+pub type ItemGetChargeChangeError = GenItemGetChargeChangeError<crate::err::core::ItemGetError>;
+pub type FitItemGetChargeChangeError = GenItemGetChargeChangeError<crate::err::core::FitItemGetError>;
 
 #[derive(thiserror::Error, Debug)]
 pub enum GenItemGetChargeChangeError<E> {
     #[error(transparent)]
     ItemGet(E),
     #[error(transparent)]
-    ItemIsNotCharge(rc::err::ItemKindMatchError),
+    ItemIsNotCharge(crate::err::core::ItemKindMatchError),
 }
 impl<E> From<ChargeChangeError> for GenItemGetChargeChangeError<E> {
     fn from(err: ChargeChangeError) -> Self {

@@ -1,18 +1,19 @@
 use crate::{
-    CmdResps, ItemId, ItemIdBr, ItemInfo, ItemInfoMode,
+    CmdResps, ItemId, ItemIdBr,
     err::BrResolveError,
-    shared::{OvrdCompact, OvrdMapLight},
+    info::{ItemInfo, ItemInfoMode},
+    util::{OvrdCompact, OvrdMapLight},
 };
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct ItemInfoCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     item_mode: OvrdMapLight<ItemId, ItemInfoMode>,
 }
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct ItemInfoCmdBr {
     #[cfg_attr(feature = "serde", serde(default))]
     item_mode: OvrdCompact<ItemIdBr, ItemInfoMode>,
@@ -36,11 +37,18 @@ pub struct ItemInfoCmdCtxItemBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for ItemInfoCmd {
+    fn default() -> Self {
+        Self {
+            item_mode: Default::default(),
+        }
+    }
+}
 impl ItemInfoCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_item_default(mut self, mode: ItemInfoMode) -> Self {
+    pub const fn with_item_default(mut self, mode: ItemInfoMode) -> Self {
         self.item_mode.set_default(mode);
         self
     }
@@ -50,11 +58,18 @@ impl ItemInfoCmd {
     }
 }
 
+const impl Default for ItemInfoCmdBr {
+    fn default() -> Self {
+        Self {
+            item_mode: Default::default(),
+        }
+    }
+}
 impl ItemInfoCmdBr {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_item_default(mut self, mode: ItemInfoMode) -> Self {
+    pub const fn with_item_default(mut self, mode: ItemInfoMode) -> Self {
         self.item_mode.set_default(mode);
         self
     }
@@ -68,7 +83,7 @@ impl ItemInfoCmdBr {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ItemInfoCmdBr {
-    pub(in crate::info) fn into_ctx_item_br(self, item_id: impl Into<ItemIdBr>) -> ItemInfoCmdCtxItemBr {
+    pub(in crate::info) const fn into_ctx_item_br(self, item_id: impl [const] Into<ItemIdBr>) -> ItemInfoCmdCtxItemBr {
         ItemInfoCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -118,10 +133,10 @@ impl ItemInfoCmdCtxItem {
 #[derive(thiserror::Error, Debug)]
 pub enum ItemGetItemInfoError {
     #[error(transparent)]
-    ItemGet(#[from] rc::err::ItemGetError),
+    ItemGet(#[from] crate::err::core::ItemGetError),
 }
 #[derive(thiserror::Error, Debug)]
 pub enum FitItemGetItemInfoError {
     #[error(transparent)]
-    ItemGet(#[from] rc::err::FitItemGetError),
+    ItemGet(#[from] crate::err::core::FitItemGetError),
 }

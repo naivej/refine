@@ -1,11 +1,10 @@
 use crate::{
     EffectId, ItemId, PValue,
-    misc::EffectSpec,
     stats::StatCritOptions,
-    svc::{Calc, SvcCtx, funcs, vast::VastFitData},
+    svc::{Calc, EffectSpec, SvcCtx, funcs, vast::VastFitData},
     ud::UItemId,
     util::{RMap, RSet},
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -32,6 +31,12 @@ pub struct ValEffectStopperItemInfo {
     pub item_id: ItemId,
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub effect_ids: Vec<EffectId>,
+}
+
+impl ValFailItemIterator for ValEffectStopperFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.items.iter().map(|item| item.item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

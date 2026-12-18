@@ -17,14 +17,6 @@ pub struct FleetChangeCmdGen<F> {
     #[cfg_attr(feature = "serde", serde(default))]
     rm_fit_ids: Vec<F>,
 }
-impl<F> Default for FleetChangeCmdGen<F> {
-    fn default() -> Self {
-        Self {
-            add_fit_ids: Default::default(),
-            rm_fit_ids: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type FleetChangeCmdCtxFleet = FleetChangeCmdCtxFleetGen<FleetId, FitId>;
@@ -45,8 +37,16 @@ pub struct FleetChangeCmdCtxFleetGen<L, F> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<F> Default for FleetChangeCmdGen<F> {
+    fn default() -> Self {
+        Self {
+            add_fit_ids: Default::default(),
+            rm_fit_ids: Default::default(),
+        }
+    }
+}
 impl<F> FleetChangeCmdGen<F> {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
     pub fn with_add_fit_ids(mut self, add_fit_ids: impl IntoIterator<Item = F>) -> Self {
@@ -63,12 +63,15 @@ impl<F> FleetChangeCmdGen<F> {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FleetChangeCmd {
-    pub(in crate::ctl) fn into_ctx_fleet(self, fleet_id: FleetId) -> FleetChangeCmdCtxFleet {
+    pub(in crate::ctl) const fn into_ctx_fleet(self, fleet_id: FleetId) -> FleetChangeCmdCtxFleet {
         FleetChangeCmdCtxFleet { fleet_id, core: self }
     }
 }
 impl FleetChangeCmdBr {
-    pub(in crate::ctl) fn into_ctx_fleet_br(self, fleet_id: impl Into<FleetIdBr>) -> FleetChangeCmdCtxFleetBr {
+    pub(in crate::ctl) const fn into_ctx_fleet_br(
+        self,
+        fleet_id: impl [const] Into<FleetIdBr>,
+    ) -> FleetChangeCmdCtxFleetBr {
         FleetChangeCmdCtxFleetBr {
             fleet_id: fleet_id.into(),
             core: self,
@@ -110,7 +113,7 @@ impl FleetChangeCmd {
             match core_fleet.remove_fit(fit_id) {
                 Ok(()) => (),
                 // Silently accept failure due to fit not being in this fleet
-                Err(rc::err::FleetFitRemoveError::FitIsNotInThisFleet(..)) => (),
+                Err(crate::err::core::FleetFitRemoveError::FitIsNotInThisFleet(..)) => (),
                 Err(err) => return Err(err.into()),
             }
         }
@@ -118,7 +121,7 @@ impl FleetChangeCmd {
             match core_fleet.add_fit(fit_id) {
                 Ok(()) => (),
                 // Silently accept failure due to fit already being in this fleet
-                Err(rc::err::FleetFitAddError::FitAlreadyInThisFleet(..)) => (),
+                Err(crate::err::core::FleetFitAddError::FitAlreadyInThisFleet(..)) => (),
                 Err(err) => return Err(err.into()),
             }
         }
@@ -128,9 +131,9 @@ impl FleetChangeCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum FleetChangeError {
     #[error("failed to add fit")]
-    FitAdd(#[from] rc::err::FleetFitAddError),
+    FitAdd(#[from] crate::err::core::FleetFitAddError),
     #[error("failed to remove fit")]
-    FitRemove(#[from] rc::err::FleetFitRemoveError),
+    FitRemove(#[from] crate::err::core::FleetFitRemoveError),
 }
 
 impl FleetChangeCmdCtxFleet {
@@ -142,11 +145,11 @@ impl FleetChangeCmdCtxFleet {
 #[derive(thiserror::Error, Debug)]
 pub enum FleetGetFleetChangeError {
     #[error(transparent)]
-    FleetGet(#[from] rc::err::FleetGetError),
+    FleetGet(#[from] crate::err::core::FleetGetError),
     #[error("failed to add fit")]
-    FitAdd(#[source] rc::err::FleetFitAddError),
+    FitAdd(#[source] crate::err::core::FleetFitAddError),
     #[error("failed to remove fit")]
-    FitRemove(#[source] rc::err::FleetFitRemoveError),
+    FitRemove(#[source] crate::err::core::FleetFitRemoveError),
 }
 impl From<FleetChangeError> for FleetGetFleetChangeError {
     fn from(err: FleetChangeError) -> Self {

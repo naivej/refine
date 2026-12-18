@@ -4,7 +4,7 @@ use crate::{
     svc::{SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::RSet,
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -34,6 +34,12 @@ pub struct ValChargeGroupChargeInfo {
     pub charge_group_id: ItemGrpId,
     /// Group IDs allowed by containing module.
     pub allowed_group_ids: Vec<ItemGrpId>,
+}
+
+impl ValFailItemIterator for ValChargeGroupFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.charges.iter().map(|charge| charge.charge_item_id)
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -68,8 +74,6 @@ impl VastFitData {
                     .get_r_item_base()
                     .unwrap()
                     .charge_limit
-                    .as_ref()
-                    .unwrap()
                     .group_ids
                     .iter()
                     .map(|&grp_aid| ItemGrpId::from_aid(grp_aid))
@@ -100,9 +104,6 @@ impl VastFitData {
     }
 }
 
-pub(in crate::svc::vast) fn is_charge_group_mismatch(cont_rib: &RItemBase, charge_rib: &RItemBase) -> bool {
-    match &cont_rib.charge_limit {
-        Some(charge_limit) => !charge_limit.group_ids.contains(&charge_rib.grp_id),
-        None => false,
-    }
+pub(crate) fn is_charge_group_mismatch(cont_rib: &RItemBase, charge_rib: &RItemBase) -> bool {
+    !cont_rib.charge_limit.accepts_charge(charge_rib.grp_id)
 }

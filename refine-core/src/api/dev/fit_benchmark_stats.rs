@@ -1,19 +1,21 @@
 use crate::{
     DpsProfile, Fit, ItemId, PValue, UnitInterval,
     stats::{
-        StatCapBlcRegen, StatCritOptions, StatDmgItemKinds, StatJumpRange, StatMiningItemKinds, StatMiningResourceKind,
-        StatNeutItemKinds, StatOutRepItemKinds, StatTime, StatTimeOptions, StatTimeOptionsBurst, StatTimeOptionsSim,
+        StatCapDeltaRegen, StatCritOptions, StatDmgItemKinds, StatJumpRange, StatMiningItemKinds,
+        StatMiningResourceKind, StatNeutItemKinds, StatOutRepItemKinds, StatTime, StatTimeOptions,
+        StatTimeOptionsBurst, StatTimeOptionsSim,
     },
     svc::{
         err::IntStatItemError,
-        vast::{StatCapBlcNosfsOptionsInt, StatCapBlcSrcKindsInt},
+        vast::{StatCapDeltaNosfsOptionsInt, StatCapDeltaSrcKindsInt},
     },
+    util::RSet,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl<'s> Fit<'s> {
+impl<'sol> Fit<'sol> {
     pub fn benchmark_stats(&mut self, projectee_item_id: ItemId, iterations: usize) {
         let u_fit = self.sol.u_data.fits.get(self.uid);
         let ship_uid = u_fit.ship.unwrap();
@@ -47,27 +49,27 @@ impl<'s> Fit<'s> {
         let mining_item_kinds = StatMiningItemKinds::new(true);
         let neut_item_kinds = StatNeutItemKinds::new(true);
         let rr_item_kinds = StatOutRepItemKinds::new(true);
-        let cap_src_kinds_all = StatCapBlcSrcKindsInt {
-            regen: Some(StatCapBlcRegen::default()),
+        let cap_src_kinds_all = StatCapDeltaSrcKindsInt {
+            regen: Some(StatCapDeltaRegen::default()),
             cap_injectors: true,
-            nosfs: Some(StatCapBlcNosfsOptionsInt::default()),
+            nosfs: Some(StatCapDeltaNosfsOptionsInt::default()),
             consumers: true,
             uncapped_incoming_transfers: false,
             exact_incoming_transfer_resistance: false,
             incoming_transfers: true,
             incoming_neuts: true,
         };
-        let cap_src_kinds_positive = StatCapBlcSrcKindsInt {
-            regen: Some(StatCapBlcRegen::default()),
+        let cap_src_kinds_positive = StatCapDeltaSrcKindsInt {
+            regen: Some(StatCapDeltaRegen::default()),
             cap_injectors: true,
-            nosfs: Some(StatCapBlcNosfsOptionsInt::default()),
+            nosfs: Some(StatCapDeltaNosfsOptionsInt::default()),
             consumers: false,
             uncapped_incoming_transfers: false,
             exact_incoming_transfer_resistance: false,
             incoming_transfers: true,
             incoming_neuts: false,
         };
-        let cap_src_kinds_negative = StatCapBlcSrcKindsInt {
+        let cap_src_kinds_negative = StatCapDeltaSrcKindsInt {
             regen: None,
             cap_injectors: false,
             nosfs: None,
@@ -77,6 +79,7 @@ impl<'s> Fit<'s> {
             incoming_transfers: false,
             incoming_neuts: true,
         };
+        let cap_excluded_item_uids = RSet::new();
         let jump_range = StatJumpRange::Max;
         let jump_passengers = Vec::new();
         for _ in 0..iterations {
@@ -316,15 +319,11 @@ impl<'s> Fit<'s> {
             self.sol.svc.get_stat_fit_cpu(&self.sol.u_data, self.uid, u_fit);
             self.sol.svc.get_stat_fit_powergrid(&self.sol.u_data, self.uid, u_fit);
             self.sol.svc.get_stat_fit_calibration(&self.sol.u_data, self.uid, u_fit);
-            self.sol
-                .svc
-                .get_stat_fit_drone_bay_volume(&self.sol.u_data, self.uid, u_fit);
+            self.sol.svc.get_stat_fit_drone_bay(&self.sol.u_data, self.uid, u_fit);
             self.sol
                 .svc
                 .get_stat_fit_drone_bandwidth(&self.sol.u_data, self.uid, u_fit);
-            self.sol
-                .svc
-                .get_stat_fit_fighter_bay_volume(&self.sol.u_data, self.uid, u_fit);
+            self.sol.svc.get_stat_fit_fighter_bay(&self.sol.u_data, self.uid, u_fit);
             ////////////////////////////////////////////////////////////////////////////////////////
             // Slots
             ////////////////////////////////////////////////////////////////////////////////////////
@@ -352,19 +351,19 @@ impl<'s> Fit<'s> {
                 .get_stat_fit_launched_fighters(&self.sol.u_data, self.uid, u_fit);
             self.sol
                 .svc
-                .get_stat_fit_launched_light_fighters(&self.sol.u_data, self.uid, u_fit);
+                .get_stat_fit_launched_heavy_fighters(&self.sol.u_data, self.uid, u_fit);
             self.sol
                 .svc
-                .get_stat_fit_launched_heavy_fighters(&self.sol.u_data, self.uid, u_fit);
+                .get_stat_fit_launched_light_fighters(&self.sol.u_data, self.uid, u_fit);
             self.sol
                 .svc
                 .get_stat_fit_launched_support_fighters(&self.sol.u_data, self.uid, u_fit);
             self.sol
                 .svc
-                .get_stat_fit_launched_st_light_fighters(&self.sol.u_data, self.uid, u_fit);
+                .get_stat_fit_launched_st_heavy_fighters(&self.sol.u_data, self.uid, u_fit);
             self.sol
                 .svc
-                .get_stat_fit_launched_st_heavy_fighters(&self.sol.u_data, self.uid, u_fit);
+                .get_stat_fit_launched_st_light_fighters(&self.sol.u_data, self.uid, u_fit);
             self.sol
                 .svc
                 .get_stat_fit_launched_st_support_fighters(&self.sol.u_data, self.uid, u_fit);
@@ -510,32 +509,35 @@ impl<'s> Fit<'s> {
                 .unwrap();
             self.sol
                 .svc
-                .get_stat_item_cap_balance(
+                .get_stat_item_cap_delta(
                     &mut self.sol.reuse.cseq_cache,
                     &self.sol.u_data,
                     ship_uid,
                     cap_src_kinds_all,
                     time_sim_inf,
+                    &cap_excluded_item_uids,
                 )
                 .unwrap();
             self.sol
                 .svc
-                .get_stat_item_cap_balance(
+                .get_stat_item_cap_delta(
                     &mut self.sol.reuse.cseq_cache,
                     &self.sol.u_data,
                     ship_uid,
                     cap_src_kinds_positive,
                     time_sim_inf,
+                    &cap_excluded_item_uids,
                 )
                 .unwrap();
             self.sol
                 .svc
-                .get_stat_item_cap_balance(
+                .get_stat_item_cap_delta(
                     &mut self.sol.reuse.cseq_cache,
                     &self.sol.u_data,
                     ship_uid,
                     cap_src_kinds_negative,
                     time_sim_inf,
+                    &cap_excluded_item_uids,
                 )
                 .unwrap();
             self.sol

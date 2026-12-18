@@ -1,6 +1,8 @@
 use crate::{
-    AddMode, AddMutation, AddedItemIdsResp, CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemId, ItemIdBr,
-    ItemTypeId, ModRack, ModuleState, OptionalReload, Spool, ctl::core::shared::EffectModes, err::BrResolveError,
+    AddMode, CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId, ModuleRack, ModuleState,
+    OptionalReload, Spool,
+    ctl::{AddMutation, AddedItemIdsResp, core::shared::EffectModes},
+    err::BrResolveError,
 };
 
 // Core commands
@@ -15,7 +17,7 @@ pub type ModuleAddCmdBr = ModuleAddCmdGen<ItemIdBr>;
 )]
 #[derive(Clone)]
 pub struct ModuleAddCmdGen<I> {
-    rack: ModRack,
+    rack: ModuleRack,
     add_mode: AddMode,
     type_id: ItemTypeId,
     state: ModuleState,
@@ -50,7 +52,7 @@ pub struct ModuleAddCmdCtxFitGen<F, I> {
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<I> ModuleAddCmdGen<I> {
-    pub fn new(rack: ModRack, add_mode: AddMode, type_id: ItemTypeId, state: ModuleState) -> Self {
+    pub const fn new(rack: ModuleRack, add_mode: AddMode, type_id: ItemTypeId, state: ModuleState) -> Self {
         Self {
             rack,
             add_mode,
@@ -59,19 +61,19 @@ impl<I> ModuleAddCmdGen<I> {
             ..
         }
     }
-    pub fn with_mutation(mut self, mutation: AddMutation) -> Self {
+    pub const fn with_mutation(mut self, mutation: AddMutation) -> Self {
         self.mutation = Some(mutation);
         self
     }
-    pub fn with_charge_type_id(mut self, charge_type_id: ItemTypeId) -> Self {
+    pub const fn with_charge_type_id(mut self, charge_type_id: ItemTypeId) -> Self {
         self.charge_type_id = Some(charge_type_id);
         self
     }
-    pub fn with_spool_override(mut self, spool_override: Spool) -> Self {
+    pub const fn with_spool_override(mut self, spool_override: Spool) -> Self {
         self.spool_override = Some(spool_override);
         self
     }
-    pub fn with_optional_reload_override(mut self, optional_reload_override: OptionalReload) -> Self {
+    pub const fn with_optional_reload_override(mut self, optional_reload_override: OptionalReload) -> Self {
         self.optional_reload_override = Some(optional_reload_override);
         self
     }
@@ -89,12 +91,12 @@ impl<I> ModuleAddCmdGen<I> {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ModuleAddCmd {
-    pub(in crate::ctl) fn into_ctx_fit(self, fit_id: FitId) -> ModuleAddCmdCtxFit {
+    pub(in crate::ctl) const fn into_ctx_fit(self, fit_id: FitId) -> ModuleAddCmdCtxFit {
         ModuleAddCmdCtxFit { fit_id, core: self }
     }
 }
 impl ModuleAddCmdBr {
-    pub(in crate::ctl) fn into_ctx_fit_br(self, fit_id: impl Into<FitIdBr>) -> ModuleAddCmdCtxFitBr {
+    pub(in crate::ctl) const fn into_ctx_fit_br(self, fit_id: impl [const] Into<FitIdBr>) -> ModuleAddCmdCtxFitBr {
         ModuleAddCmdCtxFitBr {
             fit_id: fit_id.into(),
             core: self,
@@ -167,7 +169,7 @@ impl ModuleAddCmd {
             match core_module.add_proj(projectee_item_id) {
                 Ok(..) => (),
                 // Silently accept failure due to existing projection
-                Err(rc::err::ProjAddError::ProjectionAlreadyExists(..)) => (),
+                Err(crate::err::core::ProjAddError::ProjectionAlreadyExists(..)) => (),
                 Err(err) => return Err(err.into()),
             }
         }
@@ -177,9 +179,9 @@ impl ModuleAddCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum ModuleAddError {
     #[error(transparent)]
-    ModuleAdd(#[from] rc::err::ModuleAddError),
+    ModuleAdd(#[from] crate::err::core::ModuleAddError),
     #[error("failed to add projection")]
-    ProjAdd(#[from] rc::err::ProjAddError),
+    ProjAdd(#[from] crate::err::core::ProjAddError),
 }
 
 impl ModuleAddCmdCtxFit {
@@ -191,11 +193,11 @@ impl ModuleAddCmdCtxFit {
 #[derive(thiserror::Error, Debug)]
 pub enum FitGetModuleAddError {
     #[error(transparent)]
-    FitGet(#[from] rc::err::FitGetError),
+    FitGet(#[from] crate::err::core::FitGetError),
     #[error(transparent)]
-    ModuleAdd(rc::err::ModuleAddError),
+    ModuleAdd(crate::err::core::ModuleAddError),
     #[error("failed to add projection")]
-    ProjAdd(#[source] rc::err::ProjAddError),
+    ProjAdd(#[source] crate::err::core::ProjAddError),
 }
 impl From<ModuleAddError> for FitGetModuleAddError {
     fn from(err: ModuleAddError) -> Self {

@@ -1,9 +1,9 @@
 //! Pyfa's projected armor and Siege assistance readouts on fitted inputs.
 use refine_core::{
-    AddMode, AttrId, EveAttrId, FitId, ItemCommon, ItemTypeId, ModRack, ModuleState, PValue, SolOwned, Spool, Src,
+    AddMode, AttrId, EveAttrId, FitId, ItemCommon, ItemTypeId, ModuleRack, ModuleState, PValue, SolOwned, Spool, Src,
     UnitInterval,
     ed::{err::EveDataHandlerError, *},
-    stats::StatCapBlcSrcKinds,
+    stats::StatCapDeltaSrcKinds,
 };
 
 const KESTREL: i32 = 602;
@@ -174,10 +174,10 @@ fn incoming(sol: &mut SolOwned, fit: &FitId, pyfa: bool) -> [f64; 3] {
         stats.get_stat_rps(Default::default(), threshold)
     }
     .unwrap();
-    let cap_sources = StatCapBlcSrcKinds::new(false)
+    let cap_sources = StatCapDeltaSrcKinds::new(false)
         .with_incoming_transfers(true)
         .with_exact_incoming_transfer_resistance(pyfa);
-    let cap = stats.get_stat_cap_balance(cap_sources, Default::default()).unwrap();
+    let cap = stats.get_stat_cap_delta(cap_sources, Default::default(), &[]).unwrap();
     [
         hp.shield.remote_penalized.into_f64(),
         hp.armor.remote_penalized.into_f64(),
@@ -194,7 +194,7 @@ fn pyfa_assistance_block_applies_to_the_recipient_and_reacts_to_module_state() {
     let onyx_ship = onyx.set_ship(ItemTypeId::from_i32(ONYX), None, None).get_item_id();
     let field_id = onyx
         .add_module(
-            ModRack::High,
+            ModuleRack::High,
             AddMode::Append,
             ItemTypeId::from_i32(WARP_DISRUPTION_FIELD_GENERATOR),
             ModuleState::Online,
@@ -214,7 +214,7 @@ fn pyfa_assistance_block_applies_to_the_recipient_and_reacts_to_module_state() {
         let mut fit = sol.get_fit(&basilisk_id).unwrap();
         let mut module = fit
             .add_module(
-                ModRack::High,
+                ModuleRack::High,
                 AddMode::Append,
                 ItemTypeId::from_i32(type_id),
                 ModuleState::Active,
@@ -230,7 +230,7 @@ fn pyfa_assistance_block_applies_to_the_recipient_and_reacts_to_module_state() {
     zarmazd.set_ship(ItemTypeId::from_i32(ZARMAZD), None, None);
     let mut module = zarmazd
         .add_module(
-            ModRack::High,
+            ModuleRack::High,
             AddMode::Append,
             ItemTypeId::from_i32(MUTADAPTIVE),
             ModuleState::Active,
@@ -282,7 +282,7 @@ fn pyfa_assistance_block_applies_to_the_recipient_and_reacts_to_module_state() {
         let mut fit = sol.get_fit(&onyx_id).unwrap();
         let mut module = fit
             .add_module(
-                ModRack::High,
+                ModuleRack::High,
                 AddMode::Append,
                 ItemTypeId::from_i32(type_id),
                 ModuleState::Active,
@@ -319,7 +319,7 @@ fn pyfa_incoming_mutadaptive_repair_preserves_spool_before_target_armor_cap() {
         emitter.set_ship(ItemTypeId::from_i32(ZARMAZD), None, None);
         let mut module = emitter
             .add_module(
-                ModRack::High,
+                ModuleRack::High,
                 AddMode::Append,
                 ItemTypeId::from_i32(MUTADAPTIVE),
                 ModuleState::Active,
@@ -369,14 +369,14 @@ fn pyfa_incoming_siege_shield_and_capacitor_display_use_distinct_impedance_rules
         let target_id = target.get_fit_id();
         let ship = target.set_ship(ItemTypeId::from_i32(MOROS), None, None).get_item_id();
         target
-            .add_module(ModRack::High, AddMode::Append, ItemTypeId::from_i32(SIEGE), state)
+            .add_module(ModuleRack::High, AddMode::Append, ItemTypeId::from_i32(SIEGE), state)
             .unwrap();
         let mut emitter = sol.add_fit();
         emitter.set_ship(ItemTypeId::from_i32(BASILISK), None, None);
         for type_id in [SHIELD_BOOSTER, CAP_TRANSMITTER] {
             let mut module = emitter
                 .add_module(
-                    ModRack::High,
+                    ModuleRack::High,
                     AddMode::Append,
                     ItemTypeId::from_i32(type_id),
                     ModuleState::Active,
@@ -410,14 +410,21 @@ fn pyfa_incoming_siege_shield_and_capacitor_display_use_distinct_impedance_rules
                 .into_f64(),
             display_shield,
         );
-        let cap = StatCapBlcSrcKinds::new(false).with_incoming_transfers(true);
+        let cap = StatCapDeltaSrcKinds::new(false).with_incoming_transfers(true);
         close(
-            stats.get_stat_cap_balance(cap, Default::default()).unwrap().into_f64(),
+            stats
+                .get_stat_cap_delta(cap, Default::default(), &[])
+                .unwrap()
+                .into_f64(),
             ordinary_cap,
         );
         close(
             stats
-                .get_stat_cap_balance(cap.with_exact_incoming_transfer_resistance(true), Default::default())
+                .get_stat_cap_delta(
+                    cap.with_exact_incoming_transfer_resistance(true),
+                    Default::default(),
+                    &[],
+                )
                 .unwrap()
                 .into_f64(),
             display_cap,

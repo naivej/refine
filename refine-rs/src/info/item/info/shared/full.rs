@@ -1,6 +1,6 @@
 use rc::ItemCommon;
 
-use crate::{AttrId, EffectId, ItemAttrValues, ItemEffectInfo, ItemInfoMode, Modification};
+use crate::{AttrId, EffectId, ItemAttrValues, ItemEffectInfo, Modification, info::ItemInfoMode};
 
 #[cfg_attr(feature = "serde", cfg_eval, serde_with::serde_as, derive(serde::Serialize))]
 #[derive(Clone)]
@@ -45,7 +45,7 @@ impl ItemInfoFull {
                     Ok(effects_iter) => effects_iter.collect(),
                     Err(..) => Vec::new(),
                 };
-                let mods = match core_item.iter_modifiers() {
+                let mods = match core_item.iter_all_modifiers() {
                     Ok(v) => v.map(|(attr_id, attr_mods)| (attr_id, attr_mods.collect())).collect(),
                     Err(..) => Vec::new(),
                 };

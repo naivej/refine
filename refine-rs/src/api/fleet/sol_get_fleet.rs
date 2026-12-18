@@ -3,9 +3,9 @@ use crate::{Fleet, FleetId, Sol};
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl<'r, 's> Sol<'r> {
+impl<'refine, 'sol> Sol<'refine> {
     #[tracing::instrument(name = "flt-get", level = "error", skip_all)]
-    pub async fn get_fleet(&'s mut self, fleet_id: FleetId) -> Result<Fleet<'r, 's>, FleetGetError> {
+    pub async fn get_fleet(&'sol mut self, fleet_id: FleetId) -> Result<Fleet<'refine, 'sol>, FleetGetError> {
         let fleet_id = self.exec_inplace(|core_sol| {
             core_sol
                 .get_fleet(&fleet_id)
@@ -18,4 +18,4 @@ impl<'r, 's> Sol<'r> {
 
 #[derive(thiserror::Error, Debug)]
 #[error(transparent)]
-pub struct FleetGetError(#[from] pub rc::err::FleetGetError);
+pub struct FleetGetError(#[from] pub crate::err::core::FleetGetError);

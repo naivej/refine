@@ -8,7 +8,6 @@ use super::{
 use crate::{
     PValue,
     ad::AEffectId,
-    misc::DmgKinds,
     stats::{
         StatCritOptions, StatDmg, StatDmgApplied, StatDmgEntry, StatDmgEntryApplied, StatDmgItemKinds, StatTimeOptions,
     },
@@ -18,6 +17,7 @@ use crate::{
         vast::VastFitData,
     },
     ud::{UFitId, UItemId},
+    util::DmgKinds,
 };
 
 impl Vast {

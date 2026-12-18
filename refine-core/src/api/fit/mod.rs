@@ -1,4 +1,6 @@
 pub use fit::Fit;
+pub use fit_try_items::{TryItemAddStates, TryItemInfo};
+pub use fit_tx::FitTx;
 pub use fleet::FitFleetSetError;
 pub use sol_get_fit::FitGetError;
 pub use stats::{FitStats, StatFitAppliedError, StatFitCharacterError, StatFitShipAppliedError, StatFitShipError};
@@ -6,9 +8,10 @@ pub use stats::{FitStats, StatFitAppliedError, StatFitCharacterError, StatFitShi
 mod fit;
 mod fit_remove;
 mod fit_try_items;
+mod fit_tx;
 mod fit_validate;
 mod fleet;
-mod rah_incoming_dps;
+mod reactive_incoming_dps;
 mod sec_status;
 mod sol_add_fit;
 mod sol_get_fit;

@@ -1,11 +1,12 @@
 use crate::{
-    ChangedItemIdsResp, CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, ctl::core::shared::EffectModes,
+    CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId,
+    ctl::{ChangedItemIdsResp, core::shared::EffectModes},
     err::BrResolveError,
 };
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct ImplantChangeCmd {
     type_id: Option<ItemTypeId>,
     state: Option<bool>,
@@ -32,15 +33,24 @@ pub struct ImplantChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for ImplantChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl ImplantChangeCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
+    pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
         self
     }
-    pub fn with_state(mut self, state: bool) -> Self {
+    pub const fn with_state(mut self, state: bool) -> Self {
         self.state = Some(state);
         self
     }
@@ -54,10 +64,13 @@ impl ImplantChangeCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ImplantChangeCmd {
-    pub(in crate::ctl) fn into_ctx_item(self, item_id: ItemId) -> ImplantChangeCmdCtxItem {
+    pub(in crate::ctl) const fn into_ctx_item(self, item_id: ItemId) -> ImplantChangeCmdCtxItem {
         ImplantChangeCmdCtxItem { item_id, core: self }
     }
-    pub(in crate::ctl) fn into_ctx_item_br(self, item_id: impl Into<ItemIdBr>) -> ImplantChangeCmdCtxItemBr {
+    pub(in crate::ctl) const fn into_ctx_item_br(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> ImplantChangeCmdCtxItemBr {
         ImplantChangeCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -101,7 +114,7 @@ impl ImplantChangeCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum ImplantChangeError {
     #[error(transparent)]
-    ItemIsNotImplant(#[from] rc::err::ItemKindMatchError),
+    ItemIsNotImplant(#[from] crate::err::core::ItemKindMatchError),
 }
 
 impl ImplantChangeCmdCtxItem {
@@ -125,15 +138,15 @@ impl ImplantChangeCmdCtxItem {
     }
 }
 
-pub type ItemGetImplantChangeError = GenItemGetImplantChangeError<rc::err::ItemGetError>;
-pub type FitItemGetImplantChangeError = GenItemGetImplantChangeError<rc::err::FitItemGetError>;
+pub type ItemGetImplantChangeError = GenItemGetImplantChangeError<crate::err::core::ItemGetError>;
+pub type FitItemGetImplantChangeError = GenItemGetImplantChangeError<crate::err::core::FitItemGetError>;
 
 #[derive(thiserror::Error, Debug)]
 pub enum GenItemGetImplantChangeError<E> {
     #[error(transparent)]
     ItemGet(E),
     #[error(transparent)]
-    ItemIsNotImplant(rc::err::ItemKindMatchError),
+    ItemIsNotImplant(crate::err::core::ItemKindMatchError),
 }
 impl<E> From<ImplantChangeError> for GenItemGetImplantChangeError<E> {
     fn from(err: ImplantChangeError) -> Self {

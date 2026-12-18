@@ -1,23 +1,23 @@
 use crate::{
-    AttrId, Charge, Count, EffectId, FitId, ItemCommon, ItemSpoolInfo, ModRack, ModuleState, OptionalReload, RackPos,
-    Spool, Value,
+    AttrId, Charge, Count, EffectId, FitId, ItemCommon, ItemSpoolInfo, ModuleRack, ModuleState, OptionalReload,
+    RackPos, Spool, Value,
     ad::{AAttrId, AEffectId},
     api::ItemSealed,
     err::ItemAttrGetError,
-    misc::InfCount,
     pyfa_graph::{MissileMagazine, RemoteRepairSchedule},
     sol::SolCore,
+    svc::cycle::InfCount,
     ud::{UItemId, UModule},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-pub struct Module<'s> {
-    pub(super) sol: &'s mut SolCore,
+pub struct Module<'sol> {
+    pub(super) sol: &'sol mut SolCore,
     pub(super) uid: UItemId,
 }
-impl<'s> Module<'s> {
+impl<'sol> Module<'sol> {
     pub fn get_fit_id(&self) -> FitId {
         let fit_uid = get_u_module(self.sol, self.uid).get_fit_uid();
         self.sol.u_data.fits.ext_id_by_int_id(fit_uid)
@@ -40,7 +40,7 @@ impl<'s> Module<'s> {
         self.get_attr(&AttrId::from_aid(AAttrId::CAPACITOR_NEED))
             .map(|values| values.modified)
     }
-    pub fn get_rack(&self) -> ModRack {
+    pub fn get_rack(&self) -> ModuleRack {
         get_u_module(self.sol, self.uid).get_rack()
     }
     pub fn get_pos(&self) -> RackPos {
@@ -54,17 +54,20 @@ impl<'s> Module<'s> {
     pub fn get_charge_count(&self) -> Option<Count> {
         get_u_module(self.sol, self.uid).get_charge_count(&self.sol.u_data)
     }
-    pub fn get_spool(&self) -> Spool {
-        self.sol.u_data.get_item_spool(self.uid, None)
-    }
     pub fn get_spool_override(&self) -> Option<Spool> {
         get_u_module(self.sol, self.uid).get_spool_override()
     }
-    pub fn get_optional_reload(&self) -> OptionalReload {
-        self.sol.u_data.get_item_optional_reload(self.uid, None)
+    pub fn get_spool_info_effective(&mut self) -> Option<ItemSpoolInfo> {
+        self.sol.svc.get_item_spool_info_effective(&self.sol.u_data, self.uid)
     }
     pub fn get_optional_reload_override(&self) -> Option<OptionalReload> {
         get_u_module(self.sol, self.uid).get_optional_reload_override()
+    }
+    pub fn get_optional_reload_effective(&self) -> Option<OptionalReload> {
+        match get_u_module(self.sol, self.uid).get_r_item_base()?.has_optional_reload {
+            true => Some(self.sol.u_data.get_item_optional_reload_resolved(self.uid, None)),
+            false => None,
+        }
     }
     pub fn get_charged_cycle_count(&mut self) -> Option<Count> {
         let savepoint = self.sol.internal_active_stat_prepare(self.uid);
@@ -114,21 +117,18 @@ impl<'s> Module<'s> {
         self.sol.internal_tx_rollback(savepoint);
         result
     }
-    pub fn get_spool_cycle_count(&mut self) -> Option<ItemSpoolInfo> {
-        self.sol.svc.get_effect_spool_cycle_count(&self.sol.u_data, self.uid)
-    }
 }
-impl<'s> ItemCommon for Module<'s> {}
+impl<'sol> ItemCommon for Module<'sol> {}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Private
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl<'s> Module<'s> {
-    pub(in crate::api) fn new(sol: &'s mut SolCore, uid: UItemId) -> Self {
+impl<'sol> Module<'sol> {
+    pub(in crate::api) fn new(sol: &'sol mut SolCore, uid: UItemId) -> Self {
         Self { sol, uid }
     }
 }
-impl<'s> ItemSealed for Module<'s> {
+impl<'sol> ItemSealed for Module<'sol> {
     fn get_uid(&self) -> UItemId {
         self.uid
     }

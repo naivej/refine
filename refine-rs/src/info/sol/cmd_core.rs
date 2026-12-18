@@ -1,12 +1,12 @@
 use crate::{
-    CmdResps, FitId, FitIdBr, FitInfoMode, FleetId, FleetIdBr, FleetInfoMode, ItemId, ItemIdBr, ItemInfoMode, SolId,
-    SolInfo, SolInfoExt, SolInfoMode, SrcAlias,
-    shared::{OvrdCompact, OvrdMapLight},
+    CmdResps, FitId, FitIdBr, FleetId, FleetIdBr, ItemId, ItemIdBr, SolId, SrcAlias,
+    info::{FitInfoMode, FleetInfoMode, ItemInfoMode, SolInfo, SolInfoMode, SolInfoPartial},
+    util::{OvrdCompact, OvrdMapLight},
 };
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct SolInfoCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     fleet_mode: OvrdMapLight<FleetId, FleetInfoMode>,
@@ -18,7 +18,7 @@ pub struct SolInfoCmd {
     shared: SolInfoCmdShared,
 }
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct SolInfoCmdBr {
     #[cfg_attr(feature = "serde", serde(default))]
     fleet_mode: OvrdCompact<FleetIdBr, FleetInfoMode>,
@@ -30,7 +30,7 @@ pub struct SolInfoCmdBr {
     shared: SolInfoCmdShared,
 }
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Copy, Clone, Default)]
+#[derive(Copy, Clone)]
 struct SolInfoCmdShared {
     #[cfg_attr(feature = "serde", serde(default))]
     sol_mode: SolInfoMode,
@@ -39,15 +39,25 @@ struct SolInfoCmdShared {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for SolInfoCmd {
+    fn default() -> Self {
+        Self {
+            fleet_mode: Default::default(),
+            fit_mode: Default::default(),
+            item_mode: Default::default(),
+            shared: Default::default(),
+        }
+    }
+}
 impl SolInfoCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_sol(mut self, mode: SolInfoMode) -> Self {
+    pub const fn with_sol(mut self, mode: SolInfoMode) -> Self {
         self.shared.sol_mode = mode;
         self
     }
-    pub fn with_fleet_default(mut self, mode: FleetInfoMode) -> Self {
+    pub const fn with_fleet_default(mut self, mode: FleetInfoMode) -> Self {
         self.fleet_mode.set_default(mode);
         self
     }
@@ -55,7 +65,7 @@ impl SolInfoCmd {
         self.fleet_mode.add_overrides(mode, fleet_ids);
         self
     }
-    pub fn with_fit_default(mut self, mode: FitInfoMode) -> Self {
+    pub const fn with_fit_default(mut self, mode: FitInfoMode) -> Self {
         self.fit_mode.set_default(mode);
         self
     }
@@ -63,7 +73,7 @@ impl SolInfoCmd {
         self.fit_mode.add_overrides(mode, fit_ids);
         self
     }
-    pub fn with_item_default(mut self, mode: ItemInfoMode) -> Self {
+    pub const fn with_item_default(mut self, mode: ItemInfoMode) -> Self {
         self.item_mode.set_default(mode);
         self
     }
@@ -73,15 +83,25 @@ impl SolInfoCmd {
     }
 }
 
+const impl Default for SolInfoCmdBr {
+    fn default() -> Self {
+        Self {
+            fleet_mode: Default::default(),
+            fit_mode: Default::default(),
+            item_mode: Default::default(),
+            shared: Default::default(),
+        }
+    }
+}
 impl SolInfoCmdBr {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_sol(mut self, mode: SolInfoMode) -> Self {
+    pub const fn with_sol(mut self, mode: SolInfoMode) -> Self {
         self.shared.sol_mode = mode;
         self
     }
-    pub fn with_fleet_default(mut self, mode: FleetInfoMode) -> Self {
+    pub const fn with_fleet_default(mut self, mode: FleetInfoMode) -> Self {
         self.fleet_mode.set_default(mode);
         self
     }
@@ -89,7 +109,7 @@ impl SolInfoCmdBr {
         self.fleet_mode.add_overrides(mode, fleet_ids);
         self
     }
-    pub fn with_fit_default(mut self, mode: FitInfoMode) -> Self {
+    pub const fn with_fit_default(mut self, mode: FitInfoMode) -> Self {
         self.fit_mode.set_default(mode);
         self
     }
@@ -97,13 +117,21 @@ impl SolInfoCmdBr {
         self.fit_mode.add_overrides(mode, fit_ids);
         self
     }
-    pub fn with_item_default(mut self, mode: ItemInfoMode) -> Self {
+    pub const fn with_item_default(mut self, mode: ItemInfoMode) -> Self {
         self.item_mode.set_default(mode);
         self
     }
     pub fn with_item_overrides(mut self, mode: ItemInfoMode, item_ids: impl IntoIterator<Item = ItemIdBr>) -> Self {
         self.item_mode.add_overrides(mode, item_ids);
         self
+    }
+}
+
+const impl Default for SolInfoCmdShared {
+    fn default() -> Self {
+        Self {
+            sol_mode: Default::default(),
+        }
     }
 }
 
@@ -136,8 +164,12 @@ impl SolInfoCmd {
             &self.item_mode,
         )
     }
-    pub(crate) fn execute_into_info_ext(self, src_alias: SrcAlias, core_sol: &mut rc::Sol) -> Option<SolInfoExt> {
-        SolInfoExt::try_from_core(
+    pub(crate) fn execute_into_info_partial(
+        self,
+        src_alias: SrcAlias,
+        core_sol: &mut rc::Sol,
+    ) -> Option<SolInfoPartial> {
+        SolInfoPartial::try_from_core(
             src_alias,
             core_sol,
             self.shared.sol_mode,

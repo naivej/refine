@@ -18,26 +18,25 @@ pub(crate) struct AddSrcReqBody {
     make_default: Option<bool>,
 }
 
-pub(crate) async fn add_source(
+pub(crate) async fn add_src(
     State(state): State<AppState>,
     Path(src_alias): Path<String>,
     WithRejection(Query(params), _): WithRejection<Query<SrcParams>, ApiError>,
     WithRejection(Json(payload), _): WithRejection<Json<AddSrcReqBody>, ApiError>,
 ) -> impl IntoResponse {
-    match internal_add_source(state, src_alias, params, payload).await {
+    match internal_add_src(state, src_alias, params, payload).await {
         Ok(src_info) => (StatusCode::CREATED, Json(src_info)).into_response(),
         Err(err) => err.into_response(),
     }
 }
 
-async fn internal_add_source(
+async fn internal_add_src(
     state: AppState,
     src_alias: String,
     params: SrcParams,
     payload: AddSrcReqBody,
 ) -> Result<rs::src::SrcInfo, ApiError> {
-    let src_alias =
-        rs::src::SrcAlias::try_pruned(&src_alias).map_err(|err| ApiError::PathSrcParseOnAdd(src_alias, err))?;
+    let src_alias = rs::SrcAlias::try_pruned(&src_alias).map_err(|err| ApiError::PathSrcParseOnAdd(src_alias, err))?;
     let ed_base_url = payload.data_base_url;
     let ed_version = payload.data_version;
     let make_default = payload.make_default.unwrap_or(false);

@@ -2,7 +2,7 @@ use crate::{CmdResps, ItemId, ItemIdBr, RemoveMode, err::BrResolveError};
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct ItemRemoveCmd {
     rm_mode: Option<RemoveMode>,
 }
@@ -26,11 +26,18 @@ pub struct ItemRemoveCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for ItemRemoveCmd {
+    fn default() -> Self {
+        Self {
+            rm_mode: Default::default(),
+        }
+    }
+}
 impl ItemRemoveCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_rm_mode(mut self, rm_mode: RemoveMode) -> Self {
+    pub const fn with_rm_mode(mut self, rm_mode: RemoveMode) -> Self {
         self.rm_mode = Some(rm_mode);
         self
     }
@@ -40,10 +47,10 @@ impl ItemRemoveCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ItemRemoveCmd {
-    pub(in crate::ctl) fn into_ctx_item(self, item_id: ItemId) -> ItemRemoveCmdCtxItem {
+    pub(in crate::ctl) const fn into_ctx_item(self, item_id: ItemId) -> ItemRemoveCmdCtxItem {
         ItemRemoveCmdCtxItem { item_id, core: self }
     }
-    pub(in crate::ctl) fn into_ctx_item_br(self, item_id: impl Into<ItemIdBr>) -> ItemRemoveCmdCtxItemBr {
+    pub(in crate::ctl) const fn into_ctx_item_br(self, item_id: impl [const] Into<ItemIdBr>) -> ItemRemoveCmdCtxItemBr {
         ItemRemoveCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -75,7 +82,7 @@ impl ItemRemoveCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum ItemRemoveError {
     #[error(transparent)]
-    ItemRemove(#[from] rc::err::ItemRemoveError),
+    ItemRemove(#[from] crate::err::core::ItemRemoveError),
 }
 
 impl ItemRemoveCmdCtxItem {
@@ -93,15 +100,15 @@ impl ItemRemoveCmdCtxItem {
     }
 }
 
-pub type ItemGetItemRemoveError = GenItemGetItemRemoveError<rc::err::ItemGetError>;
-pub type FitItemGetItemRemoveError = GenItemGetItemRemoveError<rc::err::FitItemGetError>;
+pub type ItemGetItemRemoveError = GenItemGetItemRemoveError<crate::err::core::ItemGetError>;
+pub type FitItemGetItemRemoveError = GenItemGetItemRemoveError<crate::err::core::FitItemGetError>;
 
 #[derive(thiserror::Error, Debug)]
 pub enum GenItemGetItemRemoveError<E> {
     #[error(transparent)]
     ItemGet(E),
     #[error(transparent)]
-    ItemRemove(rc::err::ItemRemoveError),
+    ItemRemove(crate::err::core::ItemRemoveError),
 }
 impl<E> From<ItemRemoveError> for GenItemGetItemRemoveError<E> {
     fn from(err: ItemRemoveError) -> Self {

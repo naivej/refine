@@ -1,12 +1,13 @@
 use crate::{
-    CmdResps, FitId, FitIdBr, FitInfo, FitInfoMode, ItemId, ItemIdBr, ItemInfoMode,
+    CmdResps, FitId, FitIdBr, ItemId, ItemIdBr,
     err::BrResolveError,
-    shared::{OvrdCompact, OvrdMapLight},
+    info::{FitInfo, FitInfoMode, ItemInfoMode},
+    util::{OvrdCompact, OvrdMapLight},
 };
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct FitInfoCmd {
     #[cfg_attr(feature = "serde", serde(default))]
     item_mode: OvrdMapLight<ItemId, ItemInfoMode>,
@@ -14,7 +15,7 @@ pub struct FitInfoCmd {
     shared: FitInfoCmdShared,
 }
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct FitInfoCmdBr {
     #[cfg_attr(feature = "serde", serde(default))]
     item_mode: OvrdCompact<ItemIdBr, ItemInfoMode>,
@@ -22,7 +23,7 @@ pub struct FitInfoCmdBr {
     shared: FitInfoCmdShared,
 }
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Copy, Clone, Default)]
+#[derive(Copy, Clone)]
 struct FitInfoCmdShared {
     #[cfg_attr(feature = "serde", serde(default))]
     fit_mode: FitInfoMode,
@@ -46,15 +47,23 @@ pub struct FitInfoCmdCtxFitBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for FitInfoCmd {
+    fn default() -> Self {
+        Self {
+            item_mode: Default::default(),
+            shared: Default::default(),
+        }
+    }
+}
 impl FitInfoCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_fit(mut self, mode: FitInfoMode) -> Self {
+    pub const fn with_fit(mut self, mode: FitInfoMode) -> Self {
         self.shared.fit_mode = mode;
         self
     }
-    pub fn with_item_default(mut self, mode: ItemInfoMode) -> Self {
+    pub const fn with_item_default(mut self, mode: ItemInfoMode) -> Self {
         self.item_mode.set_default(mode);
         self
     }
@@ -64,15 +73,23 @@ impl FitInfoCmd {
     }
 }
 
+const impl Default for FitInfoCmdBr {
+    fn default() -> Self {
+        Self {
+            item_mode: Default::default(),
+            shared: Default::default(),
+        }
+    }
+}
 impl FitInfoCmdBr {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_fit(mut self, mode: FitInfoMode) -> Self {
+    pub const fn with_fit(mut self, mode: FitInfoMode) -> Self {
         self.shared.fit_mode = mode;
         self
     }
-    pub fn with_item_default(mut self, mode: ItemInfoMode) -> Self {
+    pub const fn with_item_default(mut self, mode: ItemInfoMode) -> Self {
         self.item_mode.set_default(mode);
         self
     }
@@ -82,11 +99,19 @@ impl FitInfoCmdBr {
     }
 }
 
+const impl Default for FitInfoCmdShared {
+    fn default() -> Self {
+        Self {
+            fit_mode: Default::default(),
+        }
+    }
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FitInfoCmdBr {
-    pub(in crate::info) fn into_ctx_fit_br(self, fit_id: impl Into<FitIdBr>) -> FitInfoCmdCtxFitBr {
+    pub(in crate::info) const fn into_ctx_fit_br(self, fit_id: impl [const] Into<FitIdBr>) -> FitInfoCmdCtxFitBr {
         FitInfoCmdCtxFitBr {
             fit_id: fit_id.into(),
             core: self,
@@ -137,5 +162,5 @@ impl FitInfoCmdCtxFit {
 #[derive(thiserror::Error, Debug)]
 pub enum FitGetFitInfoError {
     #[error(transparent)]
-    FitGet(#[from] rc::err::FitGetError),
+    FitGet(#[from] crate::err::core::FitGetError),
 }

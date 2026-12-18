@@ -11,7 +11,7 @@ from fw import approx
 from fw.api import (
     FitStatsOptions,
     StatCapSrcKinds,
-    StatsOptionCapBalance,
+    StatsOptionCapDelta,
     StatsOptionCapSim,
     StatsOptionFitDmg,
     StatsOptionJump,
@@ -350,15 +350,16 @@ def test_benchmark_try_fit_items(client, consts):
     options = ValOptions(
         default=True,
         drone_bandwidth_current=False,
-        fighter_bay_volume_inbay=False).to_dict()
+        fighter_bay_inbay=False).to_dict()
     print()  # ruff:ignore[print]
     # ruff:ignore[print]
     print(f'starting try-fit-items benchmark, trying {len(try_fit_type_ids)} items per iteration')
     before = time()
     api_sol.benchmark(command={
-        'type': 'try_fit_items',
+        'type': 'try_items',
         'fit_id': api_fit.id,
         'type_ids': try_fit_type_ids,
+        'max_count': 1,
         'val_options': options,
         'iterations': iterations})
     after = time()
@@ -471,9 +472,9 @@ def test_try_fit_items_nphoon(client, consts):
     api_val = api_fit.validate(options=ValOptions(default=True))
     assert api_val.passed is True
     try_fit_type_ids = get_try_fit_type_ids()
-    type_ids = api_fit.try_fit_items(
+    type_ids = list(api_fit.try_fit_items(
         type_ids=try_fit_type_ids,
-        val_options=ValOptions(default=True, drone_bandwidth_current=False, fighter_bay_volume_inbay=False))
+        val_options=ValOptions(default=True, drone_bandwidth_current=False, fighter_bay_inbay=False)))
     print('---')  # ruff:ignore[print]
     # ruff:ignore[print]
     print(f'Sent {len(try_fit_type_ids)} items, received {len(type_ids)} eligible items')
@@ -609,13 +610,13 @@ def test_stats(client, consts):
 
     api_src_fit_stats = api_src_fit.get_stats(options=FitStatsOptions(
         dmg=[StatsOptionFitDmg(projectee_item_id=api_tgt_ship.id)],
-        cap_balance=[
-            StatsOptionCapBalance(),
-            StatsOptionCapBalance(src_kinds=StatCapSrcKinds(default=False, regen=True, cap_injectors=True)),
-            StatsOptionCapBalance(src_kinds=StatCapSrcKinds(default=False, consumers=True))],
+        cap_delta=[
+            StatsOptionCapDelta(),
+            StatsOptionCapDelta(src_kinds=StatCapSrcKinds(default=False, regen=True, cap_injectors=True)),
+            StatsOptionCapDelta(src_kinds=StatCapSrcKinds(default=False, consumers=True))],
         cap_sim=[StatsOptionCapSim(cap_perc=1)]))
     print(api_src_fit_stats.dmg.one())  # ruff:ignore[print]
-    print(api_src_fit_stats.cap_balance)  # ruff:ignore[print]
+    print(api_src_fit_stats.cap_delta)  # ruff:ignore[print]
     print(api_src_fit_stats.cap_sim.one())  # ruff:ignore[print]
 
 

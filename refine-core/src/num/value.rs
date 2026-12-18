@@ -18,8 +18,8 @@ use crate::{
 #[derive(Copy, Clone, Default, Debug, derive_more::Display)]
 pub struct Value(f64);
 impl Value {
-    pub fn from_f64_checked(v: f64) -> Result<Self, ValueError> {
-        match (Self::MIN.0..=Self::MAX.0).contains(&v) {
+    pub const fn from_f64_checked(v: f64) -> Result<Self, ValueError> {
+        match v >= Self::MIN.0 && v <= Self::MAX.0 {
             true => Ok(Self(v)),
             false => Err(ValueError { value: v }),
         }
@@ -138,6 +138,9 @@ impl Value {
     }
     pub(crate) fn rounded_to_digits(self, digits: i32) -> Self {
         Self(round(self.0, digits))
+    }
+    pub(crate) fn round_to_digits(&mut self, digits: i32) {
+        self.0 = round(self.0, digits);
     }
     pub(crate) fn is_finite(self) -> bool {
         self.0.is_finite()

@@ -1,12 +1,15 @@
 use crate::{
-    ChangedItemIdsResp, CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId,
-    ctl::core::shared::{EffectModes, SideEffects},
+    CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId,
+    ctl::{
+        ChangedItemIdsResp,
+        core::shared::{EffectModes, SideEffects},
+    },
     err::BrResolveError,
 };
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct BoosterChangeCmd {
     type_id: Option<ItemTypeId>,
     state: Option<bool>,
@@ -35,15 +38,25 @@ pub struct BoosterChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for BoosterChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            side_effects: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl BoosterChangeCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
+    pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
         self
     }
-    pub fn with_state(mut self, state: bool) -> Self {
+    pub const fn with_state(mut self, state: bool) -> Self {
         self.state = Some(state);
         self
     }
@@ -61,10 +74,13 @@ impl BoosterChangeCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl BoosterChangeCmd {
-    pub(in crate::ctl) fn into_ctx_item(self, item_id: ItemId) -> BoosterChangeCmdCtxItem {
+    pub(in crate::ctl) const fn into_ctx_item(self, item_id: ItemId) -> BoosterChangeCmdCtxItem {
         BoosterChangeCmdCtxItem { item_id, core: self }
     }
-    pub(in crate::ctl) fn into_ctx_item_br(self, item_id: impl Into<ItemIdBr>) -> BoosterChangeCmdCtxItemBr {
+    pub(in crate::ctl) const fn into_ctx_item_br(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> BoosterChangeCmdCtxItemBr {
         BoosterChangeCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -110,7 +126,7 @@ impl BoosterChangeCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum BoosterChangeError {
     #[error(transparent)]
-    ItemIsNotBooster(#[from] rc::err::ItemKindMatchError),
+    ItemIsNotBooster(#[from] crate::err::core::ItemKindMatchError),
 }
 
 impl BoosterChangeCmdCtxItem {
@@ -134,15 +150,15 @@ impl BoosterChangeCmdCtxItem {
     }
 }
 
-pub type ItemGetBoosterChangeError = GenItemGetBoosterChangeError<rc::err::ItemGetError>;
-pub type FitItemGetBoosterChangeError = GenItemGetBoosterChangeError<rc::err::FitItemGetError>;
+pub type ItemGetBoosterChangeError = GenItemGetBoosterChangeError<crate::err::core::ItemGetError>;
+pub type FitItemGetBoosterChangeError = GenItemGetBoosterChangeError<crate::err::core::FitItemGetError>;
 
 #[derive(thiserror::Error, Debug)]
 pub enum GenItemGetBoosterChangeError<E> {
     #[error(transparent)]
     ItemGet(E),
     #[error(transparent)]
-    ItemIsNotBooster(rc::err::ItemKindMatchError),
+    ItemIsNotBooster(crate::err::core::ItemKindMatchError),
 }
 impl<E> From<BoosterChangeError> for GenItemGetBoosterChangeError<E> {
     fn from(err: BoosterChangeError) -> Self {

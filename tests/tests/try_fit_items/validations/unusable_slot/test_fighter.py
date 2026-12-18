@@ -54,6 +54,25 @@ def test_known_failures(client, consts):
         failing=[eve_fighter_id])
 
 
+def test_ignore_current_fails(client, consts):
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_tubes)
+    eve_fighter_id = client.mk_eve_fighter()
+    eve_drone_id = client.mk_eve_drone()
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 0})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_fighter(type_id=eve_fighter_id, state=consts.ApiMinionState.in_bay)
+    api_fit.add_fighter(type_id=eve_fighter_id, state=consts.ApiMinionState.in_bay)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(unlaunchable_fighter=True),
+        ignore_current_fails=True,
+        passing=[eve_drone_id],
+        failing=[eve_fighter_id])
+
+
 def test_modified_max(client, consts):
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_tubes)
     eve_mod_attr_id = client.mk_eve_attr()
@@ -145,10 +164,12 @@ def test_not_loaded_char(client, consts):
 
 
 def test_criterion_item_kind(client, consts):
+    eve_grp_id = client.mk_eve_charge_group()
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.ftr_tubes)
+    eve_group_attr_id = client.mk_eve_attr(id_=consts.EveAttr.charge_group1)
     eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
     eve_booster_id = client.mk_eve_booster()
-    eve_charge_id = client.mk_eve_charge()
+    eve_charge_id = client.mk_eve_charge(grp_id=eve_grp_id)
     eve_drone_id = client.mk_eve_drone()
     eve_fighter_id = client.mk_eve_fighter()
     eve_implant_id = client.mk_eve_implant()
@@ -156,7 +177,7 @@ def test_criterion_item_kind(client, consts):
     eve_rig_id = client.mk_eve_rig()
     eve_service_id = client.mk_eve_service()
     eve_subsystem_id = client.mk_eve_subsystem()
-    eve_launcher_id = client.mk_eve_item(attrs={eve_capacity_attr_id: 1})
+    eve_launcher_id = client.mk_eve_item(attrs={eve_group_attr_id: eve_grp_id, eve_capacity_attr_id: 1})
     eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 0})
     client.create_sources()
     api_sol = client.create_sol()

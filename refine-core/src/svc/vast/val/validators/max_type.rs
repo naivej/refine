@@ -1,9 +1,11 @@
+use itertools::Itertools;
+
 use crate::{
     Count, ItemId, ItemTypeId,
     svc::{SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::{RMap, RSet},
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -51,6 +53,16 @@ pub struct ValMaxTypeItemInfo {
     pub limit: Count,
 }
 
+impl ValFailItemIterator for ValMaxTypeFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.item_types
+            .iter()
+            .flat_map(|item_type| item_type.items.iter().map(|item| item.item_id))
+            .collect_vec()
+            .into_iter()
+    }
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Validators
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -58,7 +70,7 @@ impl VastFitData {
     // Fast validations
     pub(in crate::svc::vast::val) fn validate_max_type_fitted_fast(&self, kfs: &RSet<UItemId>) -> bool {
         for item_type_data in self.mods_svcs_max_type_fitted.values() {
-            let fitted = Count::from_usize(item_type_data.len());
+            let fitted = Count::from_usize_clamped(item_type_data.len());
             for (&item_uid, &allowed) in item_type_data.iter() {
                 if let Some(allowed) = allowed
                     && fitted > allowed
@@ -78,7 +90,7 @@ impl VastFitData {
     ) -> ValResult<ValMaxTypeFail> {
         let mut item_types = RMap::new();
         for (&item_aid, item_type_data) in self.mods_svcs_max_type_fitted.iter() {
-            let fitted = Count::from_usize(item_type_data.len());
+            let fitted = Count::from_usize_clamped(item_type_data.len());
             for (&item_uid, &allowed) in item_type_data.iter() {
                 if let Some(allowed) = allowed
                     && fitted > allowed

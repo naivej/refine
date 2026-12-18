@@ -2,7 +2,7 @@ use std::{collections::BTreeSet, env, fs};
 
 use refine_core::{
     AbilityId, AddMode, AttrId, Coordinates, CountNz, Direction, DogmaEffectId, EffectId, EffectMode, EveAttrId, Fit,
-    ItemCommon, ItemId, ItemTypeId, MinionState, ModRack, ModuleState, Movement, PValue, RearmMinion, SkillLevel,
+    ItemCommon, ItemId, ItemTypeId, MinionState, ModuleRack, ModuleState, Movement, PValue, RearmMinion, SkillLevel,
     SolOwned, Src, Value,
     ed::{
         EAbil, EAbilId, EAttr, EAttrId, EData, EEffect, EEffectCatId, EEffectId, EEffectMod, EEffectModArg, EFloat,
@@ -248,7 +248,7 @@ fn create_fit(sol: &mut SolOwned, amplified: bool) -> Fit<'_> {
     }
     if amplified {
         fit.add_module(
-            ModRack::Low,
+            ModuleRack::Low,
             AddMode::Equip,
             ItemTypeId::from_i32(AMPLIFIER),
             ModuleState::Online,

@@ -1,7 +1,7 @@
 use crate::{
     err::BrResolveError,
     stats::{
-        StatOptionCapBlc, StatOptionCapSim, StatOptionEhp, StatOptionErps, StatOptionExt, StatOptionIncomingJam,
+        StatOptionCapDelta, StatOptionCapSim, StatOptionEhp, StatOptionErps, StatOptionExt, StatOptionIncomingJam,
         StatOptionInt, StatOptionItemDmg, StatOptionItemMining, StatOptionItemOutCps, StatOptionItemOutNps,
         StatOptionItemOutRps, StatOptionJump, StatOptionMass, StatOptionRps,
     },
@@ -14,6 +14,13 @@ pub(in crate::stats) struct ItemStatsOptionsResolved {
     pub(super) outgoing_nps: Option<Vec<Result<StatOptionItemOutNps, BrResolveError>>>,
     pub(super) outgoing_rps: Option<Vec<Result<StatOptionItemOutRps, BrResolveError>>>,
     pub(super) outgoing_cps: Option<Vec<Result<StatOptionItemOutCps, BrResolveError>>>,
+    // Resources
+    pub(super) cpu_use: bool,
+    pub(super) powergrid_use: bool,
+    pub(super) calibration_use: bool,
+    pub(super) drone_bay_use: bool,
+    pub(super) drone_bandwidth_use: bool,
+    pub(super) fighter_bay_use: bool,
     // Tank
     pub(super) resists: bool,
     pub(super) hp: bool,
@@ -24,7 +31,7 @@ pub(in crate::stats) struct ItemStatsOptionsResolved {
     pub(super) breach_resist: bool,
     // Cap
     pub(super) cap_amount: bool,
-    pub(super) cap_balance: Option<Vec<Result<StatOptionCapBlc, BrResolveError>>>,
+    pub(super) cap_delta: Option<Vec<Result<StatOptionCapDelta, BrResolveError>>>,
     pub(super) cap_sim: Option<Vec<Result<StatOptionCapSim, BrResolveError>>>,
     pub(super) neut_resist: bool,
     // Sensors
@@ -67,6 +74,13 @@ impl ItemStatsOptionsResolved {
             outgoing_nps: StatOptionInt::blank_from_default(default),
             outgoing_rps: StatOptionInt::blank_from_default(default),
             outgoing_cps: StatOptionInt::blank_from_default(default),
+            // Resources
+            cpu_use: default,
+            powergrid_use: default,
+            calibration_use: default,
+            drone_bay_use: default,
+            drone_bandwidth_use: default,
+            fighter_bay_use: default,
             // Tank
             resists: default,
             hp: default,
@@ -77,7 +91,7 @@ impl ItemStatsOptionsResolved {
             breach_resist: default,
             // Cap
             cap_amount: default,
-            cap_balance: StatOptionInt::blank_from_default(default),
+            cap_delta: StatOptionInt::blank_from_default(default),
             cap_sim: StatOptionInt::blank_from_default(default),
             neut_resist: default,
             // Sensors
@@ -118,12 +132,18 @@ impl ItemStatsOptionsResolved {
             ehp,
             rps,
             erps,
-            cap_balance,
+            cap_delta,
             cap_sim,
             incoming_jam,
             mass,
             jump,
             // Flags have no extended options to complete
+            cpu_use: _,
+            powergrid_use: _,
+            calibration_use: _,
+            drone_bay_use: _,
+            drone_bandwidth_use: _,
+            fighter_bay_use: _,
             resists: _,
             hp: _,
             wc_ehp: _,
@@ -159,7 +179,7 @@ impl ItemStatsOptionsResolved {
         StatOptionExt::complete_blank_with_default(ehp);
         StatOptionExt::complete_blank_with_default(rps);
         StatOptionExt::complete_blank_with_default(erps);
-        StatOptionInt::complete_blank_with_default(cap_balance);
+        StatOptionInt::complete_blank_with_default(cap_delta);
         StatOptionInt::complete_blank_with_default(cap_sim);
         StatOptionExt::complete_blank_with_default(incoming_jam);
         StatOptionExt::complete_blank_with_default(mass);
@@ -178,6 +198,12 @@ impl ItemStatsOptionsResolved {
             outgoing_nps,
             outgoing_rps,
             outgoing_cps,
+            cpu_use,
+            powergrid_use,
+            calibration_use,
+            drone_bay_use,
+            drone_bandwidth_use,
+            fighter_bay_use,
             resists,
             hp,
             ehp,
@@ -186,7 +212,7 @@ impl ItemStatsOptionsResolved {
             erps,
             breach_resist,
             cap_amount,
-            cap_balance,
+            cap_delta,
             cap_sim,
             neut_resist,
             locks,
@@ -219,6 +245,13 @@ impl ItemStatsOptionsResolved {
             || outgoing_nps.is_some()
             || outgoing_rps.is_some()
             || outgoing_cps.is_some()
+            // Resources
+            || *cpu_use
+            || *powergrid_use
+            || *calibration_use
+            || *drone_bay_use
+            || *drone_bandwidth_use
+            || *fighter_bay_use
             // Tank
             || *resists
             || *hp
@@ -229,7 +262,7 @@ impl ItemStatsOptionsResolved {
             || *breach_resist
             // Cap
             || *cap_amount
-            || cap_balance.is_some()
+            || cap_delta.is_some()
             || cap_sim.is_some()
             || *neut_resist
             // Sensors

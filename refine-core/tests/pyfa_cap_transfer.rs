@@ -1,11 +1,11 @@
 //! Regression for Pyfa's uncapped incoming capacitor transfer stat.
 use refine_core::{
-    AddMode, ItemCommon, ItemTypeId, ModRack, ModuleState, PValue, SolOwned, Src,
+    AddMode, ItemCommon, ItemTypeId, ModuleRack, ModuleState, PValue, SolOwned, Src,
     ed::{
         EAttr, EAttrId, EData, EEffect, EEffectCatId, EEffectId, EFloat, EItem, EItemAttr, EItemCatId, EItemEffect,
         EItemGroup, EItemGrpId, EItemId, EveDataHandlerCore, err::EveDataHandlerError,
     },
-    stats::StatCapBlcSrcKinds,
+    stats::StatCapDeltaSrcKinds,
 };
 
 #[derive(Debug)]
@@ -96,7 +96,7 @@ fn pyfa_incoming_transfer_does_not_clip_a_cycle_to_recipient_capacity() {
     emitter.set_ship(ItemTypeId::from_i32(1001), None, None);
     let mut module = emitter
         .add_module(
-            ModRack::High,
+            ModuleRack::High,
             AddMode::Equip,
             ItemTypeId::from_i32(1002),
             ModuleState::Active,
@@ -106,10 +106,13 @@ fn pyfa_incoming_transfer_does_not_clip_a_cycle_to_recipient_capacity() {
     projection.set_range(PValue::from_f64_checked(0.0).unwrap());
     let mut fit = sol.get_fit(&target_id).unwrap();
     let mut stats = fit.stats();
-    let base = StatCapBlcSrcKinds::new(false).with_incoming_transfers(true);
-    let ordinary = stats.get_stat_cap_balance(base, Default::default()).unwrap().into_f64();
+    let base = StatCapDeltaSrcKinds::new(false).with_incoming_transfers(true);
+    let ordinary = stats
+        .get_stat_cap_delta(base, Default::default(), &[])
+        .unwrap()
+        .into_f64();
     let pyfa = stats
-        .get_stat_cap_balance(base.with_uncapped_incoming_transfers(true), Default::default())
+        .get_stat_cap_delta(base.with_uncapped_incoming_transfers(true), Default::default(), &[])
         .unwrap()
         .into_f64();
     assert_eq!(ordinary, 66.0);

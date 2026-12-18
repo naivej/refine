@@ -9,7 +9,7 @@ use crate::{
     },
     ud::{UFit, UItemId, UItemVec},
     util::{RMap, RSet},
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -25,6 +25,12 @@ pub struct ValSlotCountFail {
     /// Items which fail the validation. For unordered containers - all items, for ordered
     /// containers - only those which go past the slot limit.
     pub users: Vec<ItemId>,
+}
+
+impl ValFailItemIterator for ValSlotCountFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.users.iter().copied()
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -91,7 +97,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().upgrade_slots_left, &fit.rigs)
+        validate_fast_ordered(kfs, ctx, calc, fit.ship, ctx.ac().upgrade_slots_left, &fit.rigs)
     }
     pub(in crate::svc::vast::val) fn validate_service_slot_count_fast(
         &self,
@@ -100,7 +106,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> bool {
-        validate_fast_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().service_slots, &fit.services)
+        validate_fast_ordered(kfs, ctx, calc, fit.ship, ctx.ac().service_slots, &fit.services)
     }
     pub(in crate::svc::vast::val) fn validate_subsystem_slot_count_fast(
         &self,
@@ -136,22 +142,6 @@ impl VastFitData {
     ) -> bool {
         validate_fast_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().ftr_tubes, &self.fighters_online)
     }
-    pub(in crate::svc::vast::val) fn validate_launched_light_fighter_count_fast(
-        &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> bool {
-        validate_fast_unordered_set(
-            kfs,
-            ctx,
-            calc,
-            fit.ship,
-            ctx.ac().ftr_light_slots,
-            &self.light_fighters_online,
-        )
-    }
     pub(in crate::svc::vast::val) fn validate_launched_heavy_fighter_count_fast(
         &self,
         kfs: &RSet<UItemId>,
@@ -166,6 +156,22 @@ impl VastFitData {
             fit.ship,
             ctx.ac().ftr_heavy_slots,
             &self.heavy_fighters_online,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_launched_light_fighter_count_fast(
+        &self,
+        kfs: &RSet<UItemId>,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> bool {
+        validate_fast_unordered_set(
+            kfs,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().ftr_light_slots,
+            &self.light_fighters_online,
         )
     }
     pub(in crate::svc::vast::val) fn validate_launched_support_fighter_count_fast(
@@ -184,22 +190,6 @@ impl VastFitData {
             &self.support_fighters_online,
         )
     }
-    pub(in crate::svc::vast::val) fn validate_launched_st_light_fighter_count_fast(
-        &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> bool {
-        validate_fast_unordered_set(
-            kfs,
-            ctx,
-            calc,
-            fit.ship,
-            ctx.ac().ftr_st_light_slots,
-            &self.st_light_fighters_online,
-        )
-    }
     pub(in crate::svc::vast::val) fn validate_launched_st_heavy_fighter_count_fast(
         &self,
         kfs: &RSet<UItemId>,
@@ -214,6 +204,22 @@ impl VastFitData {
             fit.ship,
             ctx.ac().ftr_st_heavy_slots,
             &self.st_heavy_fighters_online,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_launched_st_light_fighter_count_fast(
+        &self,
+        kfs: &RSet<UItemId>,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> bool {
+        validate_fast_unordered_set(
+            kfs,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().ftr_st_light_slots,
+            &self.st_light_fighters_online,
         )
     }
     pub(in crate::svc::vast::val) fn validate_launched_st_support_fighter_count_fast(
@@ -292,7 +298,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().upgrade_slots_left, &fit.rigs)
+        validate_verbose_ordered(kfs, ctx, calc, fit.ship, ctx.ac().upgrade_slots_left, &fit.rigs)
     }
     pub(in crate::svc::vast::val) fn validate_service_slot_count_verbose(
         &self,
@@ -301,7 +307,7 @@ impl VastFitData {
         calc: &mut Calc,
         fit: &UFit,
     ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().service_slots, &fit.services)
+        validate_verbose_ordered(kfs, ctx, calc, fit.ship, ctx.ac().service_slots, &fit.services)
     }
     pub(in crate::svc::vast::val) fn validate_subsystem_slot_count_verbose(
         &self,
@@ -337,22 +343,6 @@ impl VastFitData {
     ) -> ValResult<ValSlotCountFail> {
         validate_verbose_unordered_set(kfs, ctx, calc, fit.ship, ctx.ac().ftr_tubes, &self.fighters_online)
     }
-    pub(in crate::svc::vast::val) fn validate_launched_light_fighter_count_verbose(
-        &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_unordered_set(
-            kfs,
-            ctx,
-            calc,
-            fit.ship,
-            ctx.ac().ftr_light_slots,
-            &self.light_fighters_online,
-        )
-    }
     pub(in crate::svc::vast::val) fn validate_launched_heavy_fighter_count_verbose(
         &self,
         kfs: &RSet<UItemId>,
@@ -367,6 +357,22 @@ impl VastFitData {
             fit.ship,
             ctx.ac().ftr_heavy_slots,
             &self.heavy_fighters_online,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_launched_light_fighter_count_verbose(
+        &self,
+        kfs: &RSet<UItemId>,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> ValResult<ValSlotCountFail> {
+        validate_verbose_unordered_set(
+            kfs,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().ftr_light_slots,
+            &self.light_fighters_online,
         )
     }
     pub(in crate::svc::vast::val) fn validate_launched_support_fighter_count_verbose(
@@ -385,22 +391,6 @@ impl VastFitData {
             &self.support_fighters_online,
         )
     }
-    pub(in crate::svc::vast::val) fn validate_launched_st_light_fighter_count_verbose(
-        &self,
-        kfs: &RSet<UItemId>,
-        ctx: &SvcCtx,
-        calc: &mut Calc,
-        fit: &UFit,
-    ) -> ValResult<ValSlotCountFail> {
-        validate_verbose_unordered_set(
-            kfs,
-            ctx,
-            calc,
-            fit.ship,
-            ctx.ac().ftr_st_light_slots,
-            &self.st_light_fighters_online,
-        )
-    }
     pub(in crate::svc::vast::val) fn validate_launched_st_heavy_fighter_count_verbose(
         &self,
         kfs: &RSet<UItemId>,
@@ -415,6 +405,22 @@ impl VastFitData {
             fit.ship,
             ctx.ac().ftr_st_heavy_slots,
             &self.st_heavy_fighters_online,
+        )
+    }
+    pub(in crate::svc::vast::val) fn validate_launched_st_light_fighter_count_verbose(
+        &self,
+        kfs: &RSet<UItemId>,
+        ctx: &SvcCtx,
+        calc: &mut Calc,
+        fit: &UFit,
+    ) -> ValResult<ValSlotCountFail> {
+        validate_verbose_unordered_set(
+            kfs,
+            ctx,
+            calc,
+            fit.ship,
+            ctx.ac().ftr_st_light_slots,
+            &self.st_light_fighters_online,
         )
     }
     pub(in crate::svc::vast::val) fn validate_launched_st_support_fighter_count_verbose(
@@ -446,7 +452,7 @@ fn validate_fast_unordered_set(
     if users.is_empty() {
         return true;
     }
-    let used = Count::from_usize(users.len());
+    let used = Count::from_usize_clamped(users.len());
     let max = get_attr_as_count(ctx, calc, max_item_uid, max_attr_rid).unwrap_or(Count::ZERO);
     used <= max || users.is_subset(kfs)
 }
@@ -461,7 +467,7 @@ fn validate_fast_unordered_map<T>(
     if users.is_empty() {
         return true;
     }
-    let used = Count::from_usize(users.len());
+    let used = Count::from_usize_clamped(users.len());
     let max = get_attr_as_count(ctx, calc, max_item_uid, max_attr_rid).unwrap_or(Count::ZERO);
     used <= max || users.is_subset(kfs)
 }
@@ -473,7 +479,7 @@ fn validate_fast_ordered(
     max_attr_rid: Option<RAttrId>,
     users: &UItemVec,
 ) -> bool {
-    let used = Count::from_usize(users.slot_count());
+    let used = Count::from_usize_clamped(users.slot_count());
     if used == Count::ZERO {
         return true;
     }
@@ -495,7 +501,7 @@ fn validate_verbose_unordered_set(
     max_attr_rid: Option<RAttrId>,
     users: &RSet<UItemId>,
 ) -> ValResult<ValSlotCountFail> {
-    let used = Count::from_usize(users.len());
+    let used = Count::from_usize_clamped(users.len());
     let max = get_attr_as_count(ctx, calc, max_item_uid, max_attr_rid);
     if used <= max.unwrap_or(Count::ZERO) {
         return ValResult::Passed;
@@ -517,7 +523,7 @@ fn validate_verbose_unordered_map<T>(
     max_attr_rid: Option<RAttrId>,
     users: &RMap<UItemId, T>,
 ) -> ValResult<ValSlotCountFail> {
-    let used = Count::from_usize(users.len());
+    let used = Count::from_usize_clamped(users.len());
     let max = get_attr_as_count(ctx, calc, max_item_uid, max_attr_rid);
     if used <= max.unwrap_or(Count::ZERO) {
         return ValResult::Passed;
@@ -539,7 +545,7 @@ fn validate_verbose_ordered(
     max_attr_rid: Option<RAttrId>,
     users: &UItemVec,
 ) -> ValResult<ValSlotCountFail> {
-    let used = Count::from_usize(users.slot_count());
+    let used = Count::from_usize_clamped(users.slot_count());
     let max = get_attr_as_count(ctx, calc, max_item_uid, max_attr_rid);
     let effective_max = max.unwrap_or(Count::ZERO);
     if used <= effective_max {

@@ -3,7 +3,9 @@ use rc::ItemCommon;
 #[cfg(feature = "serde")]
 use crate::ItemKind;
 use crate::{
-    EffectId, EffectMode, FitId, ItemId, ItemInfoFull, ItemInfoMode, ItemTypeId, ServiceState, shared::OvrdMapLight,
+    EffectId, EffectMode, FitId, ItemId, ItemTypeId, RackPos, ServiceState,
+    info::{ItemInfoFull, ItemInfoMode},
+    util::OvrdMapLight,
 };
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
@@ -11,17 +13,18 @@ use crate::{
 pub struct ServiceInfo {
     pub id: ItemId,
     #[cfg_attr(feature = "serde", serde(flatten, skip_serializing_if = "Option::is_none"))]
-    pub extended: Option<ServiceInfoExt>,
+    pub partial: Option<ServiceInfoPartial>,
 }
 
 #[cfg_attr(feature = "serde", cfg_eval, serde_with::serde_as, derive(serde::Serialize))]
 #[derive(Clone)]
-pub struct ServiceInfoExt {
+pub struct ServiceInfoPartial {
     #[cfg(feature = "serde")]
     kind: ItemKind,
     pub type_id: ItemTypeId,
     pub fit_id: FitId,
     pub state: ServiceState,
+    pub pos: RackPos,
     #[cfg_attr(
         feature = "serde",
         serde_as(as = "serde_with::Map<_, _>"),
@@ -44,14 +47,15 @@ impl ServiceInfo {
         let service_info_mode = item_info_modes.get(&service_id);
         Self {
             id: service_id,
-            extended: match service_info_mode {
+            partial: match service_info_mode {
                 ItemInfoMode::Id => None,
-                ItemInfoMode::Partial | ItemInfoMode::Full => Some(ServiceInfoExt {
+                ItemInfoMode::Partial | ItemInfoMode::Full => Some(ServiceInfoPartial {
                     #[cfg(feature = "serde")]
                     kind: ItemKind::Service,
                     type_id: core_service.get_type_id(),
                     fit_id: core_service.get_fit_id(),
                     state: core_service.get_state(),
+                    pos: core_service.get_pos(),
                     effect_mode_overrides: core_service.iter_effect_mode_overrides().collect(),
                     full: ItemInfoFull::try_from_core(core_service, service_info_mode),
                 }),

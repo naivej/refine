@@ -1,4 +1,4 @@
-use crate::{PValue, UnitInterval, misc::DmgKinds, stats::StatResistsLayer};
+use crate::{PValue, UnitInterval, stats::StatResistsLayer, util::DmgKinds};
 
 pub struct StatDmg {
     pub dps: StatDmgEntry,

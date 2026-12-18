@@ -6,7 +6,7 @@ pub struct AddMutation {
     attrs: Vec<(AttrId, AttrMutation)> = Vec::new(),
 }
 impl AddMutation {
-    pub fn new(mutator_id: ItemTypeId) -> Self {
+    pub const fn new(mutator_id: ItemTypeId) -> Self {
         Self { mutator_id, .. }
     }
     pub fn with_attrs(mut self, attrs: impl IntoIterator<Item = (AttrId, AttrMutation)>) -> Self {
@@ -15,16 +15,21 @@ impl AddMutation {
     }
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct ChangeMutation {
     pub(in crate::ctl::core) mutator_id: Option<ItemTypeId> = None,
     pub(in crate::ctl::core) attrs: Vec<(AttrId, Option<AttrMutation>)> = Vec::new(),
 }
+const impl Default for ChangeMutation {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl ChangeMutation {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_mutator_id(mut self, mutator_id: ItemTypeId) -> Self {
+    pub const fn with_mutator_id(mut self, mutator_id: ItemTypeId) -> Self {
         self.mutator_id = Some(mutator_id);
         self
     }
@@ -78,7 +83,7 @@ fn apply_absolute(core_mutation: &mut rc::Mutation, attr_id: AttrId, value: Valu
         match core_full_mattr.set_value(Some(value)) {
             Ok(()) => (),
             // Silently accept failure due to zero-width mutation range
-            Err(rc::err::FullMAttrValueSetError::ZeroWidthRange(..)) => (),
+            Err(crate::err::core::FullMAttrValueSetError::ZeroWidthRange(..)) => (),
         }
     }
 }
@@ -89,7 +94,7 @@ fn apply_roll(core_mutation: &mut rc::Mutation, attr_id: AttrId, roll: UnitInter
         Ok(mut core_raw_mattr) => {
             core_raw_mattr.set_roll(roll);
         }
-        Err(rc::err::RawMAttrGetError::MutationNotFound(..)) => {
+        Err(crate::err::core::RawMAttrGetError::MutationNotFound(..)) => {
             core_mutation.mutate_raw(attr_id, roll).unwrap();
         }
     };

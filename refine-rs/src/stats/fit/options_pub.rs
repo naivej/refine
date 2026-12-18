@@ -1,8 +1,8 @@
 use crate::{
     CmdResps, FitId, FitIdBr, ItemId, ItemIdBr,
-    shared::BrResolveInfallible,
+    misc::BrResolveInfallible,
     stats::{
-        StatOptionCapBlcGen, StatOptionCapSimGen, StatOptionDroneBandwidth, StatOptionEhp, StatOptionErps,
+        StatOptionCapDeltaGen, StatOptionCapSimGen, StatOptionDroneBandwidth, StatOptionEhp, StatOptionErps,
         StatOptionExt, StatOptionFitDmgGen, StatOptionFitMining, StatOptionFitOutCpsGen, StatOptionFitOutNpsGen,
         StatOptionFitOutRpsGen, StatOptionIncomingJam, StatOptionInt, StatOptionJumpGen, StatOptionMass, StatOptionRps,
         fit::FitStatsOptionsResolved,
@@ -21,11 +21,6 @@ pub struct FitStatsOptionsGen<F, I> {
     default: bool = false,
     overrides: Vec<FitStatOption<F, I>> = Vec::new(),
 }
-impl<F, I> Default for FitStatsOptionsGen<F, I> {
-    fn default() -> Self {
-        Self { .. }
-    }
-}
 
 #[derive(Clone)]
 enum FitStatOption<F, I> {
@@ -39,9 +34,9 @@ enum FitStatOption<F, I> {
     Cpu(bool),
     Powergrid(bool),
     Calibration(bool),
-    DroneBayVolume(bool),
+    DroneBay(bool),
     DroneBandwidth(StatOptionExt<StatOptionDroneBandwidth>),
-    FighterBayVolume(bool),
+    FighterBay(bool),
     // Fit slots
     HighSlots(bool),
     MidSlots(bool),
@@ -53,11 +48,11 @@ enum FitStatOption<F, I> {
     SubsystemSlots(bool),
     LaunchedDrones(bool),
     LaunchedFighters(bool),
-    LaunchedLightFighters(bool),
     LaunchedHeavyFighters(bool),
+    LaunchedLightFighters(bool),
     LaunchedSupportFighters(bool),
-    LaunchedStLightFighters(bool),
     LaunchedStHeavyFighters(bool),
+    LaunchedStLightFighters(bool),
     LaunchedStSupportFighters(bool),
     // Ship tank
     Resists(bool),
@@ -69,7 +64,7 @@ enum FitStatOption<F, I> {
     BreachResist(bool),
     // Ship cap
     CapAmount(bool),
-    CapBalance(StatOptionInt<StatOptionCapBlcGen<I>>),
+    CapDelta(StatOptionInt<StatOptionCapDeltaGen<I>>),
     CapSim(StatOptionInt<StatOptionCapSimGen<I>>),
     NeutResist(bool),
     // Ship sensors
@@ -103,9 +98,14 @@ enum FitStatOption<F, I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<F, I> Default for FitStatsOptionsGen<F, I> {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl<F, I> FitStatsOptionsGen<F, I> {
     /// True to have all supported stats enabled by default, false to have them disabled.
-    pub fn new(default: bool) -> Self {
+    pub const fn new(default: bool) -> Self {
         Self { default, .. }
     }
     /// True to have all supported stats enabled by default, false to have them disabled.
@@ -149,16 +149,16 @@ impl<F, I> FitStatsOptionsGen<F, I> {
         self.overrides.push(FitStatOption::Calibration(enabled));
         self
     }
-    pub fn with_drone_bay_volume(mut self, enabled: bool) -> Self {
-        self.overrides.push(FitStatOption::DroneBayVolume(enabled));
+    pub fn with_drone_bay(mut self, enabled: bool) -> Self {
+        self.overrides.push(FitStatOption::DroneBay(enabled));
         self
     }
     pub fn with_drone_bandwidth(mut self, option: StatOptionExt<StatOptionDroneBandwidth>) -> Self {
         self.overrides.push(FitStatOption::DroneBandwidth(option));
         self
     }
-    pub fn with_fighter_bay_volume(mut self, enabled: bool) -> Self {
-        self.overrides.push(FitStatOption::FighterBayVolume(enabled));
+    pub fn with_fighter_bay(mut self, enabled: bool) -> Self {
+        self.overrides.push(FitStatOption::FighterBay(enabled));
         self
     }
     // Fit slots
@@ -202,24 +202,24 @@ impl<F, I> FitStatsOptionsGen<F, I> {
         self.overrides.push(FitStatOption::LaunchedFighters(enabled));
         self
     }
-    pub fn with_launched_light_fighters(mut self, enabled: bool) -> Self {
-        self.overrides.push(FitStatOption::LaunchedLightFighters(enabled));
-        self
-    }
     pub fn with_launched_heavy_fighters(mut self, enabled: bool) -> Self {
         self.overrides.push(FitStatOption::LaunchedHeavyFighters(enabled));
+        self
+    }
+    pub fn with_launched_light_fighters(mut self, enabled: bool) -> Self {
+        self.overrides.push(FitStatOption::LaunchedLightFighters(enabled));
         self
     }
     pub fn with_launched_support_fighters(mut self, enabled: bool) -> Self {
         self.overrides.push(FitStatOption::LaunchedSupportFighters(enabled));
         self
     }
-    pub fn with_launched_st_light_fighters(mut self, enabled: bool) -> Self {
-        self.overrides.push(FitStatOption::LaunchedStLightFighters(enabled));
-        self
-    }
     pub fn with_launched_st_heavy_fighters(mut self, enabled: bool) -> Self {
         self.overrides.push(FitStatOption::LaunchedStHeavyFighters(enabled));
+        self
+    }
+    pub fn with_launched_st_light_fighters(mut self, enabled: bool) -> Self {
+        self.overrides.push(FitStatOption::LaunchedStLightFighters(enabled));
         self
     }
     pub fn with_launched_st_support_fighters(mut self, enabled: bool) -> Self {
@@ -260,8 +260,8 @@ impl<F, I> FitStatsOptionsGen<F, I> {
         self.overrides.push(FitStatOption::CapAmount(enabled));
         self
     }
-    pub fn with_cap_balance(mut self, option: StatOptionExt<StatOptionCapBlcGen<I>>) -> Self {
-        self.overrides.push(FitStatOption::CapBalance(option.into_internal()));
+    pub fn with_cap_delta(mut self, option: StatOptionExt<StatOptionCapDeltaGen<I>>) -> Self {
+        self.overrides.push(FitStatOption::CapDelta(option.into_internal()));
         self
     }
     pub fn with_cap_sim(mut self, option: StatOptionExt<StatOptionCapSimGen<I>>) -> Self {
@@ -388,9 +388,9 @@ impl BrResolveInfallible for FitStatsOptionsBr {
                 FitStatOption::Cpu(option) => FitStatOption::Cpu(option),
                 FitStatOption::Powergrid(option) => FitStatOption::Powergrid(option),
                 FitStatOption::Calibration(option) => FitStatOption::Calibration(option),
-                FitStatOption::DroneBayVolume(option) => FitStatOption::DroneBayVolume(option),
+                FitStatOption::DroneBay(option) => FitStatOption::DroneBay(option),
                 FitStatOption::DroneBandwidth(option) => FitStatOption::DroneBandwidth(option),
-                FitStatOption::FighterBayVolume(option) => FitStatOption::FighterBayVolume(option),
+                FitStatOption::FighterBay(option) => FitStatOption::FighterBay(option),
                 // Fit slots
                 FitStatOption::HighSlots(option) => FitStatOption::HighSlots(option),
                 FitStatOption::MidSlots(option) => FitStatOption::MidSlots(option),
@@ -402,11 +402,11 @@ impl BrResolveInfallible for FitStatsOptionsBr {
                 FitStatOption::SubsystemSlots(option) => FitStatOption::SubsystemSlots(option),
                 FitStatOption::LaunchedDrones(option) => FitStatOption::LaunchedDrones(option),
                 FitStatOption::LaunchedFighters(option) => FitStatOption::LaunchedFighters(option),
-                FitStatOption::LaunchedLightFighters(option) => FitStatOption::LaunchedLightFighters(option),
                 FitStatOption::LaunchedHeavyFighters(option) => FitStatOption::LaunchedHeavyFighters(option),
+                FitStatOption::LaunchedLightFighters(option) => FitStatOption::LaunchedLightFighters(option),
                 FitStatOption::LaunchedSupportFighters(option) => FitStatOption::LaunchedSupportFighters(option),
-                FitStatOption::LaunchedStLightFighters(option) => FitStatOption::LaunchedStLightFighters(option),
                 FitStatOption::LaunchedStHeavyFighters(option) => FitStatOption::LaunchedStHeavyFighters(option),
+                FitStatOption::LaunchedStLightFighters(option) => FitStatOption::LaunchedStLightFighters(option),
                 FitStatOption::LaunchedStSupportFighters(option) => FitStatOption::LaunchedStSupportFighters(option),
                 // Ship tank
                 FitStatOption::Resists(option) => FitStatOption::Resists(option),
@@ -418,7 +418,7 @@ impl BrResolveInfallible for FitStatsOptionsBr {
                 FitStatOption::BreachResist(option) => FitStatOption::BreachResist(option),
                 // Ship cap
                 FitStatOption::CapAmount(option) => FitStatOption::CapAmount(option),
-                FitStatOption::CapBalance(option) => FitStatOption::CapBalance(option.br_resolve_stored(resps)),
+                FitStatOption::CapDelta(option) => FitStatOption::CapDelta(option.br_resolve_stored(resps)),
                 FitStatOption::CapSim(option) => FitStatOption::CapSim(option.br_resolve_stored(resps)),
                 FitStatOption::NeutResist(option) => FitStatOption::NeutResist(option),
                 // Ship sensors
@@ -474,9 +474,9 @@ impl FitStatsOptions {
                 FitStatOption::Cpu(option) => resolved.cpu = option,
                 FitStatOption::Powergrid(option) => resolved.powergrid = option,
                 FitStatOption::Calibration(option) => resolved.calibration = option,
-                FitStatOption::DroneBayVolume(option) => resolved.drone_bay_volume = option,
+                FitStatOption::DroneBay(option) => resolved.drone_bay = option,
                 FitStatOption::DroneBandwidth(option) => resolved.drone_bandwidth = option.into_resolved(),
-                FitStatOption::FighterBayVolume(option) => resolved.fighter_bay_volume = option,
+                FitStatOption::FighterBay(option) => resolved.fighter_bay = option,
                 // Fit slots
                 FitStatOption::HighSlots(option) => resolved.high_slots = option,
                 FitStatOption::MidSlots(option) => resolved.mid_slots = option,
@@ -488,11 +488,11 @@ impl FitStatsOptions {
                 FitStatOption::SubsystemSlots(option) => resolved.subsystem_slots = option,
                 FitStatOption::LaunchedDrones(option) => resolved.launched_drones = option,
                 FitStatOption::LaunchedFighters(option) => resolved.launched_fighters = option,
-                FitStatOption::LaunchedLightFighters(option) => resolved.launched_light_fighters = option,
                 FitStatOption::LaunchedHeavyFighters(option) => resolved.launched_heavy_fighters = option,
+                FitStatOption::LaunchedLightFighters(option) => resolved.launched_light_fighters = option,
                 FitStatOption::LaunchedSupportFighters(option) => resolved.launched_support_fighters = option,
-                FitStatOption::LaunchedStLightFighters(option) => resolved.launched_st_light_fighters = option,
                 FitStatOption::LaunchedStHeavyFighters(option) => resolved.launched_st_heavy_fighters = option,
+                FitStatOption::LaunchedStLightFighters(option) => resolved.launched_st_light_fighters = option,
                 FitStatOption::LaunchedStSupportFighters(option) => resolved.launched_st_support_fighters = option,
                 // Ship tank
                 FitStatOption::Resists(option) => resolved.resists = option,
@@ -504,7 +504,7 @@ impl FitStatsOptions {
                 FitStatOption::BreachResist(option) => resolved.breach_resist = option,
                 // Ship cap
                 FitStatOption::CapAmount(option) => resolved.cap_amount = option,
-                FitStatOption::CapBalance(option) => resolved.cap_balance = option.into_resolved(),
+                FitStatOption::CapDelta(option) => resolved.cap_delta = option.into_resolved(),
                 FitStatOption::CapSim(option) => resolved.cap_sim = option.into_resolved(),
                 FitStatOption::NeutResist(option) => resolved.neut_resist = option,
                 // Ship sensors
@@ -584,9 +584,9 @@ mod custom_serde {
         Cpu,
         Powergrid,
         Calibration,
-        DroneBayVolume,
+        DroneBay,
         DroneBandwidth,
-        FighterBayVolume,
+        FighterBay,
         // Fit slots
         HighSlots,
         MidSlots,
@@ -598,11 +598,11 @@ mod custom_serde {
         SubsystemSlots,
         LaunchedDrones,
         LaunchedFighters,
-        LaunchedLightFighters,
         LaunchedHeavyFighters,
+        LaunchedLightFighters,
         LaunchedSupportFighters,
-        LaunchedStLightFighters,
         LaunchedStHeavyFighters,
+        LaunchedStLightFighters,
         LaunchedStSupportFighters,
         // Ship tank
         Resists,
@@ -614,7 +614,7 @@ mod custom_serde {
         BreachResist,
         // Ship cap
         CapAmount,
-        CapBalance,
+        CapDelta,
         CapSim,
         NeutResist,
         // Ship sensors
@@ -694,14 +694,14 @@ mod custom_serde {
                     Key::Calibration => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::Calibration));
                     }
-                    Key::DroneBayVolume => {
-                        overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::DroneBayVolume));
+                    Key::DroneBay => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::DroneBay));
                     }
                     Key::DroneBandwidth => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::DroneBandwidth));
                     }
-                    Key::FighterBayVolume => {
-                        overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::FighterBayVolume));
+                    Key::FighterBay => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::FighterBay));
                     }
                     // Fit slots
                     Key::HighSlots => {
@@ -734,11 +734,11 @@ mod custom_serde {
                     Key::LaunchedFighters => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::LaunchedFighters));
                     }
-                    Key::LaunchedLightFighters => {
-                        overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::LaunchedLightFighters));
-                    }
                     Key::LaunchedHeavyFighters => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::LaunchedHeavyFighters));
+                    }
+                    Key::LaunchedLightFighters => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::LaunchedLightFighters));
                     }
                     Key::LaunchedSupportFighters => {
                         overrides.extend(
@@ -746,16 +746,16 @@ mod custom_serde {
                                 .map(FitStatOption::LaunchedSupportFighters),
                         );
                     }
-                    Key::LaunchedStLightFighters => {
-                        overrides.extend(
-                            map.next_value::<Option<_>>()?
-                                .map(FitStatOption::LaunchedStLightFighters),
-                        );
-                    }
                     Key::LaunchedStHeavyFighters => {
                         overrides.extend(
                             map.next_value::<Option<_>>()?
                                 .map(FitStatOption::LaunchedStHeavyFighters),
+                        );
+                    }
+                    Key::LaunchedStLightFighters => {
+                        overrides.extend(
+                            map.next_value::<Option<_>>()?
+                                .map(FitStatOption::LaunchedStLightFighters),
                         );
                     }
                     Key::LaunchedStSupportFighters => {
@@ -790,8 +790,8 @@ mod custom_serde {
                     Key::CapAmount => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::CapAmount));
                     }
-                    Key::CapBalance => {
-                        overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::CapBalance));
+                    Key::CapDelta => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::CapDelta));
                     }
                     Key::CapSim => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(FitStatOption::CapSim));

@@ -22,17 +22,18 @@ from fw.api.commands import (
 )
 from fw.api.types.batches.fit import FitCmdBatchCtx
 from fw.api.types.dps_profile import DpsProfile
-from fw.api.types.item import Item, ModAddMode
+from fw.api.types.helpers import try_items_http_to_fw
+from fw.api.types.item import AddMode, Item
 from fw.api.types.stats import FitStats
 from fw.api.types.validation import FitValResult, SolValResult
 from fw.consts import (
     ApiFitInfoMode,
     ApiItemInfoMode,
     ApiMinionState,
-    ApiModRmMode,
     ApiModuleState,
+    ApiRmMode,
     ApiServiceState,
-    ApiValInfoMode,
+    ApiValResultMode,
     Rack,
 )
 from fw.util import Absent, AttrDict, AttrHookDef, Default, NttRack, is_subset
@@ -68,12 +69,12 @@ class Fit(AttrDict):
                 rack.value: AttrHookDef(func=lambda ms: NttRack(None if m is None else AttrDict(data=m) for m in ms))
                 for rack in Rack})),
             'subsystems': AttrHookDef(func=lambda d: mk_items(data=d)),
-            'rigs': AttrHookDef(func=lambda d: mk_items(data=d)),
-            'services': AttrHookDef(func=lambda d: mk_items(data=d)),
+            'rigs': AttrHookDef(func=lambda rs: NttRack(None if r is None else AttrDict(data=r) for r in rs)),
+            'services': AttrHookDef(func=lambda ss: NttRack(None if s is None else AttrDict(data=s) for s in ss)),
             'drones': AttrHookDef(func=lambda d: mk_items(data=d)),
             'fighters': AttrHookDef(func=lambda d: mk_items(data=d)),
             'fw_effects': AttrHookDef(func=lambda d: mk_items(data=d)),
-            'rah_incoming_dps': AttrHookDef(func=lambda dp: DpsProfile(data=dp))})
+            'reactive_incoming_dps': AttrHookDef(func=lambda dp: DpsProfile(data=dp))})
         self._client = client
         self._sol_id = sol_id
 
@@ -143,12 +144,12 @@ class Fit(AttrDict):
     ) -> FitValResult | None:
         resp_simple = self.__validate_fit(
             options=options,
-            val_info_mode=ApiValInfoMode.simple,
+            val_result_mode=ApiValResultMode.simple,
             status_code=status_code,
             json_predicate=json_predicate)
         resp_detailed = self.__validate_fit(
             options=options,
-            val_info_mode=ApiValInfoMode.detailed,
+            val_result_mode=ApiValResultMode.detailed,
             status_code=status_code,
             json_predicate=json_predicate)
         if resp_simple.status_code == 200 and resp_detailed.status_code == 200:
@@ -161,7 +162,7 @@ class Fit(AttrDict):
             resp_sol_detailed = self.__validate_sol(
                 fit_ids=[self.id],
                 options=options,
-                val_info_mode=ApiValInfoMode.detailed,
+                val_result_mode=ApiValResultMode.detailed,
                 status_code=200,
                 json_predicate=None)
             result_sol_detailed = SolValResult(data=resp_sol_detailed.json())
@@ -176,7 +177,7 @@ class Fit(AttrDict):
                 resp_sol_simple = self.__validate_sol(
                     fit_ids=[self.id],
                     options=options,
-                    val_info_mode=ApiValInfoMode.simple,
+                    val_result_mode=ApiValResultMode.simple,
                     status_code=200,
                     json_predicate=None)
                 result_sol_simple = SolValResult(data=resp_sol_simple.json())
@@ -187,13 +188,13 @@ class Fit(AttrDict):
     def validate_single(
             self, *,
             options: ValOptions | type[Absent],
-            val_info_mode: ApiValInfoMode | type[Absent] = Absent,
+            val_result_mode: ApiValResultMode | type[Absent] = Absent,
             status_code: int = 200,
             json_predicate: JsonPredicate = None,
     ) -> FitValResult | None:
         resp = self.__validate_fit(
             options=options,
-            val_info_mode=val_info_mode,
+            val_result_mode=val_result_mode,
             status_code=status_code,
             json_predicate=json_predicate)
         if resp.status_code == 200:
@@ -203,7 +204,7 @@ class Fit(AttrDict):
     def __validate_fit(
             self, *,
             options: ValOptions | type[Absent],
-            val_info_mode: ApiValInfoMode | type[Absent],
+            val_result_mode: ApiValResultMode | type[Absent],
             status_code: int,
             json_predicate: JsonPredicate,
     ) -> Response:
@@ -211,7 +212,7 @@ class Fit(AttrDict):
             sol_id=self._sol_id,
             fit_id=self.id,
             options=options,
-            val_info_mode=val_info_mode).send()
+            val_result_mode=val_result_mode).send()
         self._client.check_sol(sol_id=self._sol_id)
         resp.check(status_code=status_code, json_predicate=json_predicate)
         return resp
@@ -220,7 +221,7 @@ class Fit(AttrDict):
             self, *,
             fit_ids: list[str],
             options: ValOptions | type[Absent],
-            val_info_mode: ApiValInfoMode | type[Absent],
+            val_result_mode: ApiValResultMode | type[Absent],
             status_code: int,
             json_predicate: JsonPredicate,
     ) -> Response:
@@ -228,7 +229,7 @@ class Fit(AttrDict):
             sol_id=self._sol_id,
             fit_ids=fit_ids,
             options=options,
-            val_info_mode=val_info_mode).send()
+            val_result_mode=val_result_mode).send()
         self._client.check_sol(sol_id=self._sol_id)
         resp.check(status_code=status_code, json_predicate=json_predicate)
         return resp
@@ -237,35 +238,53 @@ class Fit(AttrDict):
             self, *,
             type_ids: list[int],
             val_options: ValOptions | type[Absent],
+            ignore_current_fails: bool | type[Absent] = Absent,
+            max_count: int | type[Absent] = Absent,
+            state_add_module_max: ApiModuleState | type[Absent] = Absent,
+            state_add_drone: ApiMinionState | type[Absent] = Absent,
+            state_add_fighter: ApiMinionState | type[Absent] = Absent,
+            state_change_drone: ApiMinionState | type[Absent] = Absent,
+            state_change_fighter: ApiMinionState | type[Absent] = Absent,
             status_code: int = 200,
             json_predicate: JsonPredicate = None,
-    ) -> list[int] | None:
+    ) -> dict[int, int] | None:
         resp = self._client.try_fit_items_request(
             sol_id=self._sol_id,
             fit_id=self.id,
             val_options=val_options,
+            ignore_current_fails=ignore_current_fails,
+            max_count=max_count,
+            state_add_module_max=state_add_module_max,
+            state_add_drone=state_add_drone,
+            state_add_fighter=state_add_fighter,
+            state_change_drone=state_change_drone,
+            state_change_fighter=state_change_fighter,
             type_ids=type_ids).send()
         self._client.check_sol(sol_id=self._sol_id)
         resp.check(status_code=status_code, json_predicate=json_predicate)
         if resp.status_code == 200:
-            return resp.json()
+            return try_items_http_to_fw(data=resp.json())
         return None
 
     def check_try_fit_items(
             self, *,
             val_options: ValOptions,
+            ignore_current_fails: bool | type[Absent] = Absent,
             passing: list[int],
             failing: list[int],
     ) -> None:
-        returned = self.try_fit_items(type_ids=[*passing, *failing], val_options=val_options)
-        # Try-fit is not guaranteed to keep order or duplicates
-        assert set(returned) == set(passing)
+        returned = self.try_fit_items(
+            type_ids=[*passing, *failing],
+            val_options=val_options,
+            ignore_current_fails=ignore_current_fails)
+        # Without max count, each passing type is tried once
+        assert returned == dict.fromkeys(passing, 1)
 
     def change(
             self, *,
             fleet_id: str | type[Absent] | None = Absent,
             sec_status: float | type[Absent] = Absent,
-            rah_incoming_dps: DpsProfileAlias | type[Absent] | None = Absent,
+            reactive_incoming_dps: DpsProfileAlias | type[Absent] | None = Absent,
             fit_info_mode: ApiFitInfoMode | type[Absent] = ApiFitInfoMode.full,
             item_info_mode: ApiItemInfoMode | type[Absent] = ApiItemInfoMode.id,
             status_code: int = 200,
@@ -274,7 +293,7 @@ class Fit(AttrDict):
         command = FitCtlFitChangeCmd(
             fleet_id=fleet_id,
             sec_status=sec_status,
-            rah_incoming_dps=rah_incoming_dps)
+            reactive_incoming_dps=reactive_incoming_dps)
         resp = self._client.fit_command_request(
             sol_id=self._sol_id,
             fit_id=self.id,
@@ -312,7 +331,7 @@ class Fit(AttrDict):
     def remove_item(
             self, *,
             item_id: str,
-            rm_mode: ApiModRmMode | type[Absent] = Absent,
+            rm_mode: ApiRmMode | type[Absent] = Absent,
             status_code: int = 204,
             json_predicate: JsonPredicate = None,
     ) -> None:
@@ -513,7 +532,7 @@ class Fit(AttrDict):
             self, *,
             type_id: int,
             rack: Rack = Rack.high,
-            add_mode: ModAddMode | type[Absent | Default] = Default,
+            add_mode: AddMode | type[Absent | Default] = Default,
             state: ApiModuleState = ApiModuleState.offline,
             mutation: MutaAdd | type[Absent] = Absent,
             charge_type_id: int | type[Absent] = Absent,
@@ -526,7 +545,7 @@ class Fit(AttrDict):
             json_predicate: JsonPredicate = None,
     ) -> Item | None:
         if add_mode is Default:
-            add_mode = ModAddMode.equip()
+            add_mode = AddMode.equip()
         command = ItemCtlModuleAddCmd(
             fit_id=self.id,
             type_id=type_id,
@@ -552,15 +571,19 @@ class Fit(AttrDict):
     def add_rig(
             self, *,
             type_id: int,
+            add_mode: AddMode | type[Absent | Default] = Default,
             state: bool | type[Absent] = Absent,
             effect_modes: dict[int | str, ApiEffMode] | type[Absent] = Absent,
             item_info_mode: ApiItemInfoMode | type[Absent] = ApiItemInfoMode.id,
             status_code: int = 201,
             json_predicate: JsonPredicate = None,
     ) -> Item | None:
+        if add_mode is Default:
+            add_mode = AddMode.equip()
         command = ItemCtlRigAddCmd(
             fit_id=self.id,
             type_id=type_id,
+            add_mode=add_mode,
             state=state,
             effect_modes=effect_modes)
         resp = self._client.item_command_add_request(
@@ -576,15 +599,19 @@ class Fit(AttrDict):
     def add_service(
             self, *,
             type_id: int,
+            add_mode: AddMode | type[Absent | Default] = Default,
             state: ApiServiceState = ApiServiceState.offline,
             effect_modes: dict[int | str, ApiEffMode] | type[Absent] = Absent,
             item_info_mode: ApiItemInfoMode | type[Absent] = ApiItemInfoMode.id,
             status_code: int = 201,
             json_predicate: JsonPredicate = None,
     ) -> Item | None:
+        if add_mode is Default:
+            add_mode = AddMode.equip()
         command = ItemCtlServiceAddCmd(
             fit_id=self.id,
             type_id=type_id,
+            add_mode=add_mode,
             state=state,
             effect_modes=effect_modes)
         resp = self._client.item_command_add_request(

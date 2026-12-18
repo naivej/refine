@@ -22,6 +22,8 @@ pub(crate) enum ApiError {
     BatchParse(ApiErrorIndexed<serde_json::Error>),
     #[error(transparent)]
     BatchBackrefResolve(ApiErrorIndexed<rs::err::BrResolveError>),
+    #[error(transparent)]
+    BatchTx(ApiErrorIndexed<rs::tx::err::TxEnumError>),
     // Source-related
     #[error("\"{0}\" cannot be used as a source alias")]
     PathSrcParseOnAdd(String, #[source] rs::src::err::SrcAliasPruneInitError),
@@ -45,17 +47,17 @@ pub(crate) enum ApiError {
     #[error(transparent)]
     PathSolNotFound(#[from] rs::err::SolGetError),
     #[error(transparent)]
-    SolAdd(#[from] rs::err::SolAddError),
+    SolAdd(#[from] rs::ctl::err::SolAddError),
     #[error(transparent)]
-    SolChange(#[from] rs::err::SolChangeEnumError),
+    SolChange(#[from] rs::ctl::err::SolChangeEnumError),
     #[error(transparent)]
-    SolRemove(#[from] rs::err::SolRemoveError),
+    SolRemove(#[from] rs::ctl::err::SolRemoveError),
     #[error(transparent)]
-    SolSrcSwitch(#[from] rs::err::SolSwitchSrcError),
+    SolSrcSwitch(#[from] rs::ctl::err::SolSwitchSrcError),
     #[error(transparent)]
-    SolBatchCtl(ApiErrorIndexed<rs::err::SolChangeEnumError>),
+    SolBatchCtl(ApiErrorIndexed<rs::ctl::err::SolChangeEnumError>),
     #[error(transparent)]
-    SolBatchInfo(ApiErrorIndexed<rs::err::SolInfoEnumError>),
+    SolBatchInfo(ApiErrorIndexed<rs::info::err::SolInfoEnumError>),
     #[error(transparent)]
     SolBatchStats(ApiErrorIndexed<rs::stats::err::SolStatsEnumError>),
     #[error(transparent)]
@@ -64,39 +66,39 @@ pub(crate) enum ApiError {
     SolBatchTryItems(ApiErrorIndexed<rs::trial::err::SolTryItemsEnumError>),
     // Fleet-related
     #[error(transparent)]
-    PathFleetParse(#[from] rs::err::FleetIdParseError),
+    PathFleetParse(#[from] rs::err::core::FleetIdParseError),
     #[error(transparent)]
     PathFleetNotFound(#[from] rs::err::FleetGetError),
     #[error(transparent)]
-    FleetAdd(#[from] rs::err::FleetAddError),
+    FleetAdd(#[from] rs::ctl::err::FleetAddError),
     #[error(transparent)]
-    FleetChange(#[from] rs::err::FleetChangeError),
+    FleetChange(#[from] rs::ctl::err::FleetChangeError),
     // Fit-related
     #[error(transparent)]
-    PathFitParse(#[from] rs::err::FitIdParseError),
+    PathFitParse(#[from] rs::err::core::FitIdParseError),
     #[error(transparent)]
     PathFitNotFound(#[from] rs::err::FitGetError),
     #[error(transparent)]
-    FitAdd(#[from] rs::err::FitAddError),
+    FitAdd(#[from] rs::ctl::err::FitAddError),
     #[error(transparent)]
-    FitChange(#[from] rs::err::FitChangeEnumError),
+    FitChange(#[from] rs::ctl::err::FitChangeEnumError),
     #[error(transparent)]
-    FitBatchCtl(ApiErrorIndexed<rs::err::FitChangeEnumError>),
+    FitBatchCtl(ApiErrorIndexed<rs::ctl::err::FitChangeEnumError>),
     #[error(transparent)]
-    FitBatchInfo(ApiErrorIndexed<rs::err::FitInfoEnumError>),
+    FitBatchInfo(ApiErrorIndexed<rs::info::err::FitInfoEnumError>),
     #[error(transparent)]
     FitBatchStats(ApiErrorIndexed<rs::stats::err::FitStatsEnumError>),
     // Item-related
     #[error(transparent)]
-    PathItemParse(#[from] rs::err::ItemIdParseError),
+    PathItemParse(#[from] rs::err::core::ItemIdParseError),
     #[error(transparent)]
     PathItemNotFound(#[from] rs::err::ItemGetError),
     #[error(transparent)]
-    ItemAdd(#[from] rs::err::ItemAddEnumError),
+    ItemAdd(#[from] rs::ctl::err::ItemAddEnumError),
     #[error(transparent)]
-    ItemChange(#[from] rs::err::ItemChangeEnumError),
+    ItemChange(#[from] rs::ctl::err::ItemChangeEnumError),
     #[error(transparent)]
-    ItemRemove(#[from] rs::err::ItemRemoveError),
+    ItemRemove(#[from] rs::ctl::err::ItemRemoveError),
 }
 
 #[derive(Serialize)]
@@ -120,44 +122,50 @@ impl From<JsonRejection> for ApiError {
         Self::Json(err)
     }
 }
-impl From<rs::err::SolHybridBatchError> for ApiError {
-    fn from(err: rs::err::SolHybridBatchError) -> Self {
+impl From<rs::hyb::err::SolHybridBatchError> for ApiError {
+    fn from(err: rs::hyb::err::SolHybridBatchError) -> Self {
         match err {
-            rs::err::SolHybridBatchError::BrResolve(index, inner) => {
+            rs::hyb::err::SolHybridBatchError::BrResolve(index, inner) => {
                 Self::BatchBackrefResolve(ApiErrorIndexed { index, error: inner })
             }
-            rs::err::SolHybridBatchError::CtlExec(index, inner) => {
+            rs::hyb::err::SolHybridBatchError::CtlExec(index, inner) => {
                 Self::SolBatchCtl(ApiErrorIndexed { index, error: inner })
             }
-            rs::err::SolHybridBatchError::InfoExec(index, inner) => {
+            rs::hyb::err::SolHybridBatchError::InfoExec(index, inner) => {
                 Self::SolBatchInfo(ApiErrorIndexed { index, error: inner })
             }
-            rs::err::SolHybridBatchError::StatsExec(index, inner) => {
+            rs::hyb::err::SolHybridBatchError::StatsExec(index, inner) => {
                 Self::SolBatchStats(ApiErrorIndexed { index, error: inner })
             }
-            rs::err::SolHybridBatchError::ValExec(index, inner) => {
+            rs::hyb::err::SolHybridBatchError::ValExec(index, inner) => {
                 Self::SolBatchVal(ApiErrorIndexed { index, error: inner })
             }
-            rs::err::SolHybridBatchError::TryItemsExec(index, inner) => {
+            rs::hyb::err::SolHybridBatchError::TryItemsExec(index, inner) => {
                 Self::SolBatchTryItems(ApiErrorIndexed { index, error: inner })
+            }
+            rs::hyb::err::SolHybridBatchError::TxExec(index, inner) => {
+                Self::BatchTx(ApiErrorIndexed { index, error: inner })
             }
         }
     }
 }
-impl From<rs::err::FitHybridBatchError> for ApiError {
-    fn from(err: rs::err::FitHybridBatchError) -> Self {
+impl From<rs::hyb::err::FitHybridBatchError> for ApiError {
+    fn from(err: rs::hyb::err::FitHybridBatchError) -> Self {
         match err {
-            rs::err::FitHybridBatchError::BrResolve(index, inner) => {
+            rs::hyb::err::FitHybridBatchError::BrResolve(index, inner) => {
                 Self::BatchBackrefResolve(ApiErrorIndexed { index, error: inner })
             }
-            rs::err::FitHybridBatchError::CtlExec(index, inner) => {
+            rs::hyb::err::FitHybridBatchError::CtlExec(index, inner) => {
                 Self::FitBatchCtl(ApiErrorIndexed { index, error: inner })
             }
-            rs::err::FitHybridBatchError::InfoExec(index, inner) => {
+            rs::hyb::err::FitHybridBatchError::InfoExec(index, inner) => {
                 Self::FitBatchInfo(ApiErrorIndexed { index, error: inner })
             }
-            rs::err::FitHybridBatchError::StatsExec(index, inner) => {
+            rs::hyb::err::FitHybridBatchError::StatsExec(index, inner) => {
                 Self::FitBatchStats(ApiErrorIndexed { index, error: inner })
+            }
+            rs::hyb::err::FitHybridBatchError::TxExec(index, inner) => {
+                Self::BatchTx(ApiErrorIndexed { index, error: inner })
             }
         }
     }

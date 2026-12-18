@@ -1,4 +1,4 @@
-use crate::{AddedFleetIdResp, CmdResps, FitId, FitIdBr, err::BrResolveError};
+use crate::{CmdResps, FitId, FitIdBr, ctl::AddedFleetIdResp, err::BrResolveError};
 
 // Core commands
 pub type FleetAddCmd = FleetAddCmdGen<FitId>;
@@ -15,19 +15,19 @@ pub struct FleetAddCmdGen<F> {
     #[cfg_attr(feature = "serde", serde(default))]
     fit_ids: Vec<F>,
 }
-impl<F> Default for FleetAddCmdGen<F> {
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Construction
+////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<F> Default for FleetAddCmdGen<F> {
     fn default() -> Self {
         Self {
             fit_ids: Default::default(),
         }
     }
 }
-
-////////////////////////////////////////////////////////////////////////////////////////////////////
-// Construction
-////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<F> FleetAddCmdGen<F> {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
     pub fn with_fit_ids(mut self, fit_ids: impl IntoIterator<Item = F>) -> Self {
@@ -57,7 +57,7 @@ impl FleetAddCmd {
             match core_fleet.add_fit(fit_id) {
                 Ok(()) => (),
                 // Silently accept failure due to fit already being in this fleet
-                Err(rc::err::FleetFitAddError::FitAlreadyInThisFleet(..)) => (),
+                Err(crate::err::core::FleetFitAddError::FitAlreadyInThisFleet(..)) => (),
                 Err(err) => return Err(err.into()),
             }
         }
@@ -67,5 +67,5 @@ impl FleetAddCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum FleetAddError {
     #[error("failed to add fit to fleet")]
-    FitAdd(#[from] rc::err::FleetFitAddError),
+    FitAdd(#[from] crate::err::core::FleetFitAddError),
 }

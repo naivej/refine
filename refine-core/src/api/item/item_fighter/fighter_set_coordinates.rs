@@ -1,14 +1,14 @@
 use crate::{
     Coordinates, Fighter,
-    misc::Xyz,
     sol::{SolCore, UndoStep},
     ud::UItemId,
+    util::Xyz,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl<'s> Fighter<'s> {
+impl<'sol> Fighter<'sol> {
     /// Set fighter position in its solar system.
     pub fn set_coordinates(&mut self, coordinates: Coordinates) {
         self.sol

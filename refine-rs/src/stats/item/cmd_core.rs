@@ -3,7 +3,7 @@ use rc::ItemCommon;
 use crate::{
     CmdResps, FitId, FitIdBr, ItemId, ItemIdBr,
     err::BrResolveError,
-    shared::BrResolveInfallible,
+    misc::BrResolveInfallible,
     stats::{ItemStatsOptionsGen, ItemStatsResp},
 };
 
@@ -21,13 +21,6 @@ pub type ItemStatsCmdBr = ItemStatsCmdGen<FitIdBr, ItemIdBr>;
 pub struct ItemStatsCmdGen<F, I> {
     #[cfg_attr(feature = "serde", serde(default))]
     item_options: ItemStatsOptionsGen<F, I>,
-}
-impl<F, I> Default for ItemStatsCmdGen<F, I> {
-    fn default() -> Self {
-        Self {
-            item_options: Default::default(),
-        }
-    }
 }
 
 // Extra context commands
@@ -49,11 +42,22 @@ pub struct ItemStatsCmdCtxItemGen<F, I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<F, I> Default for ItemStatsCmdGen<F, I> {
+    fn default() -> Self {
+        Self {
+            item_options: Default::default(),
+        }
+    }
+}
 impl<F, I> ItemStatsCmdGen<F, I> {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_item(mut self, options: ItemStatsOptionsGen<F, I>) -> Self {
+    pub const fn with_item(mut self, options: ItemStatsOptionsGen<F, I>) -> Self
+    where
+        F: [const] std::marker::Destruct,
+        I: [const] std::marker::Destruct,
+    {
         self.item_options = options;
         self
     }
@@ -63,7 +67,10 @@ impl<F, I> ItemStatsCmdGen<F, I> {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ItemStatsCmdBr {
-    pub(in crate::stats) fn into_ctx_item_br(self, item_id: impl Into<ItemIdBr>) -> ItemStatsCmdCtxItemBr {
+    pub(in crate::stats) const fn into_ctx_item_br(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> ItemStatsCmdCtxItemBr {
         ItemStatsCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -118,10 +125,10 @@ impl ItemStatsCmdCtxItem {
 #[derive(thiserror::Error, Debug)]
 pub enum ItemGetItemStatsError {
     #[error(transparent)]
-    ItemGet(#[from] rc::err::ItemGetError),
+    ItemGet(#[from] crate::err::core::ItemGetError),
 }
 #[derive(thiserror::Error, Debug)]
 pub enum FitItemGetItemStatsError {
     #[error(transparent)]
-    ItemGet(#[from] rc::err::FitItemGetError),
+    ItemGet(#[from] crate::err::core::FitItemGetError),
 }

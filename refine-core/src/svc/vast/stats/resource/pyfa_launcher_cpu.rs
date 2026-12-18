@@ -1,10 +1,10 @@
 //! Pyfa applies Weapon Upgrades before the CPU drawbacks of launcher rigs.
 use crate::{
-    AddMode, AttrId, EveAttrId, ItemCommon, ItemTypeId, ModRack, ModuleState,
+    AddMode, AttrId, EveAttrId, ItemCommon, ItemTypeId, ModuleRack, ModuleState,
     OptionExt::Enabled,
     SkillLevel, SolOwned, Src,
     ed::{err::EveDataHandlerError, *},
-    val::ValOptions,
+    val::{ValKind, ValOptions},
 };
 
 #[derive(Debug)]
@@ -129,7 +129,7 @@ fn launcher_cpu_is_independent_of_other_offline_modules() {
 
 fn check_launcher_cpu(operation: i32) {
     let cpu = AttrId::Eve(EveAttrId::from_i32(50));
-    let options = ValOptions::with_override_capacity(false, 1).with_cpu(Enabled);
+    let options = ValOptions::with_override_capacity(false, 1).with_override(ValKind::Cpu, Enabled);
     // Gallows at level 1 distinguishes Python rounding from native half-up rounding.
     for (launcher, base, level, costs) in [
         (2404, 24.0, 5, [18.0, 18.9, 19.85]),
@@ -157,17 +157,17 @@ fn check_launcher_cpu(operation: i32) {
                     let mut fit = sol.add_fit();
                     fit.set_ship(ItemTypeId::from_i32(602), None, None);
                     for _ in 0..offset {
-                        fit.add_module(ModRack::High, AddMode::Equip, type_id, ModuleState::Offline)
+                        fit.add_module(ModuleRack::High, AddMode::Equip, type_id, ModuleState::Offline)
                             .unwrap();
                     }
                     fit.add_skill(ItemTypeId::from_i32(3318), SkillLevel::from_i32_checked(level).unwrap())
                         .unwrap();
                     let online = fit
-                        .add_module(ModRack::High, AddMode::Equip, type_id, ModuleState::Online)
+                        .add_module(ModuleRack::High, AddMode::Equip, type_id, ModuleState::Online)
                         .unwrap()
                         .get_item_id();
                     for _ in 0..rigs {
-                        fit.add_rig(ItemTypeId::from_i32(31604));
+                        fit.add_rig(AddMode::Append, ItemTypeId::from_i32(31604)).unwrap();
                     }
                     let want = if !pyfa && launcher == 20595 && rigs == 1 {
                         13.97
@@ -187,7 +187,7 @@ fn check_launcher_cpu(operation: i32) {
                     let mut module = sol.get_module(&online).unwrap();
                     assert_eq!(module.get_attr(&cpu).unwrap().modified.into_f64(), want);
                     if pyfa {
-                        let (_, modifiers) = module.iter_modifiers().unwrap().find(|(id, _)| *id == cpu).unwrap();
+                        let modifiers = module.iter_attr_modifiers(&cpu).unwrap();
                         let order: Vec<_> = modifiers.map(|m| m.initial_str.into_f64()).collect();
                         assert_eq!(order, [-5.0 * f64::from(level), 5.0, 5.0][..=rigs]);
                     }

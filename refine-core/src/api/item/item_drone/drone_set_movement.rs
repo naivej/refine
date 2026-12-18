@@ -1,14 +1,14 @@
 use crate::{
     Drone, Movement, PValue,
-    misc::Xyz,
     sol::{SolCore, UndoStep},
     ud::UItemId,
+    util::Xyz,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl<'s> Drone<'s> {
+impl<'sol> Drone<'sol> {
     /// Set drone movement.
     pub fn set_movement(&mut self, movement: Movement) {
         self.sol

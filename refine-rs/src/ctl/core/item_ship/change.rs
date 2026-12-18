@@ -1,11 +1,12 @@
 use crate::{
-    ChangedItemIdsResp, CmdResps, Coordinates, EffectId, EffectMode, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId,
-    Movement, ctl::core::shared::EffectModes, err::BrResolveError,
+    CmdResps, Coordinates, EffectId, EffectMode, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId, Movement,
+    ctl::{ChangedItemIdsResp, core::shared::EffectModes},
+    err::BrResolveError,
 };
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct ShipChangeCmd {
     type_id: Option<ItemTypeId>,
     state: Option<bool>,
@@ -66,23 +67,34 @@ pub struct ShipChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for ShipChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            coordinates: Default::default(),
+            movement: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl ShipChangeCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
+    pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
         self
     }
-    pub fn with_state(mut self, state: bool) -> Self {
+    pub const fn with_state(mut self, state: bool) -> Self {
         self.state = Some(state);
         self
     }
-    pub fn with_coordinates(mut self, coordinates: Coordinates) -> Self {
+    pub const fn with_coordinates(mut self, coordinates: Coordinates) -> Self {
         self.coordinates = Some(coordinates);
         self
     }
-    pub fn with_movement(mut self, movement: Movement) -> Self {
+    pub const fn with_movement(mut self, movement: Movement) -> Self {
         self.movement = Some(movement);
         self
     }
@@ -96,19 +108,22 @@ impl ShipChangeCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ShipChangeCmd {
-    pub(in crate::ctl) fn into_ctx_via_fit(self, fit_id: FitId) -> ShipChangeCmdCtxAny {
+    pub(in crate::ctl) const fn into_ctx_via_fit(self, fit_id: FitId) -> ShipChangeCmdCtxAny {
         ShipChangeCmdCtxAny::Fit(ShipChangeCmdCtxFit { fit_id, core: self })
     }
-    pub(in crate::ctl) fn into_ctx_via_item(self, item_id: ItemId) -> ShipChangeCmdCtxAny {
+    pub(in crate::ctl) const fn into_ctx_via_item(self, item_id: ItemId) -> ShipChangeCmdCtxAny {
         ShipChangeCmdCtxAny::Item(ShipChangeCmdCtxItem { item_id, core: self })
     }
-    pub(in crate::ctl) fn into_ctx_br_via_fit(self, fit_id: impl Into<FitIdBr>) -> ShipChangeCmdCtxAnyBr {
+    pub(in crate::ctl) const fn into_ctx_br_via_fit(self, fit_id: impl [const] Into<FitIdBr>) -> ShipChangeCmdCtxAnyBr {
         ShipChangeCmdCtxAnyBr::Fit(ShipChangeCmdCtxFitBr {
             fit_id: fit_id.into(),
             core: self,
         })
     }
-    pub(in crate::ctl) fn into_ctx_br_via_item(self, item_id: impl Into<ItemIdBr>) -> ShipChangeCmdCtxAnyBr {
+    pub(in crate::ctl) const fn into_ctx_br_via_item(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> ShipChangeCmdCtxAnyBr {
         ShipChangeCmdCtxAnyBr::Item(ShipChangeCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -199,7 +214,7 @@ pub enum FitShipChangeError {
 #[derive(thiserror::Error, Debug)]
 pub enum ItemShipChangeError {
     #[error(transparent)]
-    ItemIsNotShip(#[from] rc::err::ItemKindMatchError),
+    ItemIsNotShip(#[from] crate::err::core::ItemKindMatchError),
 }
 
 impl ShipChangeCmdCtxAny {
@@ -227,7 +242,7 @@ impl ShipChangeCmdCtxFit {
 #[derive(thiserror::Error, Debug)]
 pub enum FitGetShipChangeError {
     #[error(transparent)]
-    FitGet(#[from] rc::err::FitGetError),
+    FitGet(#[from] crate::err::core::FitGetError),
     #[error("fit {0} has no ship set")]
     FitNoShip(FitId),
 }
@@ -248,5 +263,5 @@ impl ShipChangeCmdCtxItem {
 #[derive(thiserror::Error, Debug)]
 pub enum ItemGetShipChangeError {
     #[error(transparent)]
-    ItemGet(#[from] rc::err::ShipGetError),
+    ItemGet(#[from] crate::err::core::ShipGetError),
 }

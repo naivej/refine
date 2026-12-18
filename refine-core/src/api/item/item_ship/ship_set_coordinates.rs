@@ -1,14 +1,14 @@
 use crate::{
     Coordinates, Ship,
-    misc::Xyz,
     sol::{SolCore, UndoStep},
     ud::UItemId,
+    util::Xyz,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl<'s> Ship<'s> {
+impl<'sol> Ship<'sol> {
     /// Set ship position in its solar system.
     pub fn set_coordinates(&mut self, coordinates: Coordinates) {
         self.sol.internal_set_ship_coordinates(self.uid, coordinates.into_xyz())

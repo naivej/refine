@@ -9,31 +9,34 @@
 // allocations, depending on override count).
 
 pub(crate) use fit::FitInfoEnumCmd;
-pub use fit::{
-    FitGetFitInfoError, FitInfo, FitInfoCmd, FitInfoCmdBr, FitInfoEnumCmdBr, FitInfoEnumError, FitInfoExt, FitInfoMode,
-    ModuleRacks,
-};
-pub use fleet::{FleetGetFleetInfoError, FleetInfo, FleetInfoCmd, FleetInfoCmdBr, FleetInfoExt, FleetInfoMode};
+pub use fit::{FitInfo, FitInfoCmd, FitInfoCmdBr, FitInfoEnumCmdBr, FitInfoFull, FitInfoMode, ModuleRacks};
+pub use fleet::{FleetInfo, FleetInfoCmd, FleetInfoCmdBr, FleetInfoFull, FleetInfoMode};
 pub use item::{
-    AbilityInfo, AttrMutationInfo, AutochargeInfo, AutochargeInfoExt, BoosterInfo, BoosterInfoExt, CharacterInfo,
-    CharacterInfoExt, ChargeInfo, ChargeInfoExt, DroneInfo, DroneInfoExt, FighterInfo, FighterInfoExt,
-    FitItemGetItemInfoError, FwEffectInfo, FwEffectInfoExt, ImplantInfo, ImplantInfoExt, ItemGetItemInfoError,
-    ItemInfo, ItemInfoCmd, ItemInfoCmdBr, ItemInfoFull, ItemInfoMode, ItemMutationDormantInfo,
-    ItemMutationEffectiveInfo, ItemMutationInfo, ModuleInfo, ModuleInfoExt, ProjEffectInfo, ProjEffectInfoExt,
-    ProjInfo, RangedProjInfo, RigInfo, RigInfoExt, ServiceInfo, ServiceInfoExt, ShipInfo, ShipInfoExt, SideEffectInfo,
-    SideEffectMod, SideEffectOp, SkillInfo, SkillInfoExt, StanceInfo, StanceInfoExt, SubsystemInfo, SubsystemInfoExt,
-    SwEffectInfo, SwEffectInfoExt,
+    AbilityInfo, AttrMutationInfo, AutochargeInfo, AutochargeInfoPartial, BoosterInfo, BoosterInfoPartial,
+    CharacterInfo, CharacterInfoPartial, ChargeInfo, ChargeInfoPartial, DroneInfo, DroneInfoPartial, FighterInfo,
+    FighterInfoPartial, FwEffectInfo, FwEffectInfoPartial, ImplantInfo, ImplantInfoPartial, ItemInfo, ItemInfoCmd,
+    ItemInfoCmdBr, ItemInfoFull, ItemInfoMode, ItemMutationDormantInfo, ItemMutationEffectiveInfo, ItemMutationInfo,
+    ModuleInfo, ModuleInfoPartial, ProjEffectInfo, ProjEffectInfoPartial, ProjInfo, RangedProjInfo, RigInfo,
+    RigInfoPartial, ServiceInfo, ServiceInfoPartial, ShipInfo, ShipInfoPartial, SideEffectInfo, SideEffectMod,
+    SideEffectOp, SkillInfo, SkillInfoPartial, StanceInfo, StanceInfoPartial, SubsystemInfo, SubsystemInfoPartial,
+    SwEffectInfo, SwEffectInfoPartial,
 };
 pub use refine::{RefineInfo, RefineInfoCmd};
 pub(crate) use sol::SolInfoEnumCmd;
-pub use sol::{
-    SolInfo, SolInfoCmd, SolInfoCmdBr, SolInfoEnumCmdBr, SolInfoEnumError, SolInfoExt, SolInfoFull, SolInfoMode,
-};
-pub use src::{SrcInfo, SrcInfoExt, SrcInfoFull, SrcInfoMode};
+pub use sol::{SolInfo, SolInfoCmd, SolInfoCmdBr, SolInfoEnumCmdBr, SolInfoFull, SolInfoMode, SolInfoPartial};
 
 mod fit;
 mod fleet;
 mod item;
 mod refine;
 mod sol;
-mod src;
+pub(crate) mod src;
+
+pub mod err {
+    pub use crate::info::{
+        fit::{FitGetFitInfoError, FitInfoEnumError},
+        fleet::FleetGetFleetInfoError,
+        item::{FitItemGetItemInfoError, ItemGetItemInfoError},
+        sol::SolInfoEnumError,
+    };
+}

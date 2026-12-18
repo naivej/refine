@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    AddMode, ItemCommon, ItemTypeId, ModRack, ModuleState, SolOwned, Src,
+    AddMode, ItemCommon, ItemTypeId, ModuleRack, ModuleState, SolOwned, Src,
     ed::{
         EAttr, EAttrId, EData, EEffect, EEffectCatId, EEffectId, EFloat, EItem, EItemAttr, EItemCatId, EItemEffect,
         EItemGroup, EItemGrpId, EItemId, EveDataHandlerCore, err::EveDataHandlerError,
@@ -140,7 +140,7 @@ fn both_simulators_follow_module_state_changes() {
         .get_fit(&fit_id)
         .unwrap()
         .add_module(
-            ModRack::Mid,
+            ModuleRack::Mid,
             AddMode::Equip,
             ItemTypeId::from_i32(BOOSTER.into_i32()),
             ModuleState::Online,
@@ -174,7 +174,7 @@ fn pyfa_simulator_adds_reactivation_delay_to_each_cycle() {
     let mut fit = sol.add_fit();
     fit.set_ship(ItemTypeId::from_i32(SHIP.into_i32()), None, None);
     fit.add_module(
-        ModRack::Mid,
+        ModuleRack::Mid,
         AddMode::Equip,
         ItemTypeId::from_i32(BOOSTER.into_i32()),
         ModuleState::Active,

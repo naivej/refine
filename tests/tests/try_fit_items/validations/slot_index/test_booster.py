@@ -57,6 +57,24 @@ def test_known_failures(client):
         failing=[eve_booster1_id, eve_booster2_id])
 
 
+def test_ignore_current_fails(client):
+    eve_booster1_id = client.mk_eve_booster(slot=1)
+    eve_booster2_id = client.mk_eve_booster(slot=2)
+    eve_booster3_id = client.mk_eve_booster(slot=3)
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.add_booster(type_id=eve_booster1_id)
+    api_fit.add_booster(type_id=eve_booster2_id)
+    api_fit.add_booster(type_id=eve_booster1_id)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(booster_slot_index=True),
+        ignore_current_fails=True,
+        passing=[eve_booster3_id],
+        failing=[eve_booster1_id, eve_booster2_id])
+
+
 def test_rounding(client):
     eve_booster1_id = client.mk_eve_booster(slot=1.2)
     eve_booster2_id = client.mk_eve_booster(slot=1.4)
@@ -120,17 +138,19 @@ def test_criterion_booster_state(client):
 
 def test_criterion_item_kind(client, consts):
     # Implants are not checked, since the attribute makes an implant undetectable
+    eve_grp_id = client.mk_eve_charge_group()
     eve_slot_attr_id = consts.EveAttr.boosterness
+    eve_group_attr_id = client.mk_eve_attr(id_=consts.EveAttr.charge_group1)
     eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
     eve_booster_id = client.mk_eve_booster(slot=1)
-    eve_charge_id = client.mk_eve_charge(attrs={eve_slot_attr_id: 1})
+    eve_charge_id = client.mk_eve_charge(grp_id=eve_grp_id, attrs={eve_slot_attr_id: 1})
     eve_drone_id = client.mk_eve_drone(attrs={eve_slot_attr_id: 1})
     eve_fighter_id = client.mk_eve_fighter(attrs={eve_slot_attr_id: 1})
     eve_module_id = client.mk_eve_module(attrs={eve_slot_attr_id: 1})
     eve_rig_id = client.mk_eve_rig(attrs={eve_slot_attr_id: 1})
     eve_service_id = client.mk_eve_service(attrs={eve_slot_attr_id: 1})
     eve_subsystem_id = client.mk_eve_subsystem(attrs={eve_slot_attr_id: 1})
-    eve_launcher_id = client.mk_eve_item(attrs={eve_capacity_attr_id: 1})
+    eve_launcher_id = client.mk_eve_item(attrs={eve_group_attr_id: eve_grp_id, eve_capacity_attr_id: 1})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()

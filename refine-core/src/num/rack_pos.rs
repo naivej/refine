@@ -4,13 +4,13 @@ const MIN_RAW: u16 = 0;
 const MAX_RAW: u16 = 999;
 type Range = pattern_type!(u16 is MIN_RAW..=MAX_RAW);
 
-/// Zero-based position of a module within its rack, within `[0, 999]` range.
+/// Zero-based position of an item within its rack, within `[0, 999]` range.
 ///
 /// Serialization notes: deserialization clamps out-of-range input instead of failing.
 #[derive(Copy, Clone)]
 pub struct RackPos(Range);
 impl RackPos {
-    pub fn from_usize_checked(pos: usize) -> Result<Self, RackPosError> {
+    pub const fn from_usize_checked(pos: usize) -> Result<Self, RackPosError> {
         match pos <= Self::MAX.into_usize() {
             true => Ok(Self::from_u16(pos as u16)),
             false => Err(RackPosError { pos }),

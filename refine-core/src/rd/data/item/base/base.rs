@@ -4,8 +4,7 @@ use super::getters::{
         get_calibration_use, get_capacity, get_charge_rate, get_charge_size, get_fighter_refuel_duration,
         get_max_fighter_count, get_online_max_sec_class, get_radius, get_rig_size, get_volume,
     },
-    charge_limit::get_item_charge_limit,
-    drone_limit::get_ship_drone_limit,
+    cycling::{get_has_optional_reload, get_has_rearm, get_has_spool},
     effect_immunity::get_disallow_vs_ew_immune_tgt,
     fighter_kind::{
         get_heavy_fighter_flag, get_light_fighter_flag, get_st_heavy_fighter_flag, get_st_light_fighter_flag,
@@ -16,19 +15,17 @@ use super::getters::{
     mobility::{get_enables_conduit, get_enables_portal_from_attrs, get_jump_fuel_type_id},
     sec_zone::is_sec_zone_limitable,
     ship_kind::{get_item_ship_kind, get_ship_kind},
-    ship_limit::get_item_ship_limit,
     slot_index::{get_booster_slot, get_implant_slot, get_subsystem_slot},
 };
 use crate::{
-    Count, CountNz, PValue, SkillLevel, SlotIndex, Value,
+    Count, CountNz, DetectedItemKind, PValue, SkillLevel, SlotIndex, Value,
     ad::{AAbilId, AAttrId, AEffectId, AItem, AItemCatId, AItemGrpId, AItemId, AItemListId},
     rd::{
-        RAttrConsts, RAttrId, REffect, REffectConsts, REffectId, RItemBaseEffectData, RItemCapConsumer,
+        RAttrConsts, RAttrId, RChargeListId, REffect, REffectConsts, REffectId, RItemBaseEffectData, RItemCapConsumer,
         RItemChargeLimit, RItemEffectListId, RItemEffectOptions, RItemEffectsPregenId, RItemListId, RItemShipLimit,
         RShipDroneLimit, RShipKind, RState,
     },
     util::{PDense, RMap},
-    val::DetectedItemKind,
 };
 
 /// Item base data - the data which does not depend on anything outside the item itself.
@@ -54,6 +51,9 @@ pub(crate) struct RItemBase {
     pub(crate) has_online_effect: bool,
     pub(crate) takes_turret_hardpoint: bool,
     pub(crate) takes_launcher_hardpoint: bool,
+    pub(crate) has_spool: bool,
+    pub(crate) has_optional_reload: bool,
+    pub(crate) has_rearm: bool,
     // Derived data - max group/type validation data. Items of this type count towards appropriate
     // limit of their group/type; which of the items are limited is defined by their flex data
     pub(crate) val_fitted_group_tracked: bool,
@@ -83,11 +83,11 @@ pub(crate) struct RItemBase {
     pub(crate) max_fighter_count: CountNz,
     pub(crate) fighter_refuel_duration: PValue,
     // Derived data - fighter kind flags
-    pub(crate) is_light_fighter: bool,
     pub(crate) is_heavy_fighter: bool,
+    pub(crate) is_light_fighter: bool,
     pub(crate) is_support_fighter: bool,
-    pub(crate) is_st_light_fighter: bool,
     pub(crate) is_st_heavy_fighter: bool,
+    pub(crate) is_st_light_fighter: bool,
     pub(crate) is_st_support_fighter: bool,
     // Derived data - mobility
     pub(crate) jump_fuel_item_aid: Option<AItemId>,
@@ -102,7 +102,7 @@ pub(crate) struct RItemBase {
     /// Items can be fit to those ships
     pub(crate) ship_limit: Option<RItemShipLimit>,
     /// Items can load those charges
-    pub(crate) charge_limit: Option<RItemChargeLimit>,
+    pub(crate) charge_limit: RItemChargeLimit,
     /// Ship can use those drones
     pub(crate) drone_limit: Option<RShipDroneLimit>,
     // Derived data - self-limits
@@ -121,6 +121,9 @@ pub(crate) struct RItemBase {
     // Derived data - fields filled by external entities
     pub(in crate::rd::data) effects_pregen_ids: [RItemEffectsPregenId; RItemEffectOptions::ALL.len()],
     pub(in crate::rd::data) effect_list_id: RItemEffectListId,
+    // Eligibility to be a charge depends on parent's capacity, charge size charge (group) limit,
+    // all of which reside on base item, thus charge list reference also is stored here
+    pub(in crate::rd::data) charge_list_id: Option<RChargeListId>,
 }
 
 impl RItemBase {
@@ -189,6 +192,9 @@ impl RItemBase {
             has_online_effect: Default::default(),
             takes_turret_hardpoint: Default::default(),
             takes_launcher_hardpoint: Default::default(),
+            has_spool: Default::default(),
+            has_optional_reload: Default::default(),
+            has_rearm: Default::default(),
             proj_buff_item_list_rids: Default::default(),
             fleet_buff_item_list_rids: Default::default(),
             cap_consumers: Default::default(),
@@ -203,11 +209,11 @@ impl RItemBase {
             charge_rate: Default::default(),
             max_fighter_count: Default::default(),
             fighter_refuel_duration: Default::default(),
-            is_light_fighter: Default::default(),
             is_heavy_fighter: Default::default(),
+            is_light_fighter: Default::default(),
             is_support_fighter: Default::default(),
-            is_st_light_fighter: Default::default(),
             is_st_heavy_fighter: Default::default(),
+            is_st_light_fighter: Default::default(),
             is_st_support_fighter: Default::default(),
             jump_fuel_item_aid: Default::default(),
             enables_conduit: Default::default(),
@@ -227,6 +233,7 @@ impl RItemBase {
             // Filled by external entities
             effects_pregen_ids: Default::default(),
             effect_list_id: Default::default(),
+            charge_list_id: Default::default(),
         }
     }
     pub(in crate::rd::data::item) fn fill_runtime_basic(
@@ -255,6 +262,7 @@ impl RItemBase {
         self.has_online_effect = has_online_effect(&self.effect_rids, effect_aid_rid_map);
         self.takes_turret_hardpoint = has_turret_effect(&self.effect_rids, effect_aid_rid_map);
         self.takes_launcher_hardpoint = has_launcher_effect(&self.effect_rids, effect_aid_rid_map);
+        self.has_spool = get_has_spool(&self.effect_rids, r_effects);
         self.proj_buff_item_list_rids = a_item
             .proj_buff_item_list_ids
             .iter()
@@ -320,20 +328,20 @@ impl RItemBase {
         self.enables_conduit = get_enables_conduit(r_item_attrs, attr_consts);
         self.enables_portal = self.enables_portal || get_enables_portal_from_attrs(r_item_attrs, attr_consts);
         // Fighter kind flags
-        self.is_light_fighter = get_light_fighter_flag(r_item_attrs, attr_consts);
         self.is_heavy_fighter = get_heavy_fighter_flag(r_item_attrs, attr_consts);
+        self.is_light_fighter = get_light_fighter_flag(r_item_attrs, attr_consts);
         self.is_support_fighter = get_support_fighter_flag(r_item_attrs, attr_consts);
-        self.is_st_light_fighter = get_st_light_fighter_flag(r_item_attrs, attr_consts);
         self.is_st_heavy_fighter = get_st_heavy_fighter_flag(r_item_attrs, attr_consts);
+        self.is_st_light_fighter = get_st_light_fighter_flag(r_item_attrs, attr_consts);
         self.is_st_support_fighter = get_st_support_fighter_flag(r_item_attrs, attr_consts);
         // Slot index this item takes
         self.implant_slot = get_implant_slot(r_item_attrs, attr_consts);
         self.booster_slot = get_booster_slot(r_item_attrs, attr_consts);
         self.subsystem_slot = get_subsystem_slot(r_item_attrs, attr_consts);
         // Various aggregated limits
-        self.ship_limit = get_item_ship_limit(self.aid, r_item_attrs, attr_consts);
-        self.charge_limit = get_item_charge_limit(r_item_attrs, attr_consts);
-        self.drone_limit = get_ship_drone_limit(r_item_attrs, attr_consts);
+        self.ship_limit = RItemShipLimit::try_make(self.aid, r_item_attrs, attr_consts);
+        self.charge_limit = RItemChargeLimit::make(r_item_attrs, attr_consts);
+        self.drone_limit = RShipDroneLimit::try_make(r_item_attrs, attr_consts);
         // Self-limits
         self.sec_zone_limitable = is_sec_zone_limitable(r_item_attrs, attr_consts);
         self.online_max_sec_class = get_online_max_sec_class(r_item_attrs, attr_consts);
@@ -351,5 +359,8 @@ impl RItemBase {
             effect_consts,
         );
         self.item_ship_kind = get_item_ship_kind(self.cat_id, r_item_attrs, attr_consts);
+        // Effect flags which rely on attributes or item-specific effect data
+        self.has_optional_reload = get_has_optional_reload(self.capacity, &self.effect_rids, r_effects);
+        self.has_rearm = get_has_rearm(&self.effect_datas, r_effects);
     }
 }

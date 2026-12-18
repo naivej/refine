@@ -18,16 +18,7 @@ pub struct FitChangeCmdGen<L> {
     fleet_id: TriStateField<L>,
     sec_status: Option<FitSecStatus>,
     #[cfg_attr(feature = "serde", serde(default))]
-    rah_incoming_dps: TriStateField<DpsProfile>,
-}
-impl<L> Default for FitChangeCmdGen<L> {
-    fn default() -> Self {
-        Self {
-            fleet_id: Default::default(),
-            sec_status: Default::default(),
-            rah_incoming_dps: Default::default(),
-        }
-    }
+    reactive_incoming_dps: TriStateField<DpsProfile>,
 }
 
 // Extra context commands
@@ -49,20 +40,32 @@ pub struct FitChangeCmdCtxFitGen<L, F> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<L> Default for FitChangeCmdGen<L> {
+    fn default() -> Self {
+        Self {
+            fleet_id: Default::default(),
+            sec_status: Default::default(),
+            reactive_incoming_dps: Default::default(),
+        }
+    }
+}
 impl<L> FitChangeCmdGen<L> {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_fleet_id(mut self, fleet_id: Option<L>) -> Self {
+    pub const fn with_fleet_id(mut self, fleet_id: Option<L>) -> Self
+    where
+        L: [const] std::marker::Destruct,
+    {
         self.fleet_id = fleet_id.into();
         self
     }
-    pub fn with_sec_status(mut self, sec_status: FitSecStatus) -> Self {
+    pub const fn with_sec_status(mut self, sec_status: FitSecStatus) -> Self {
         self.sec_status = Some(sec_status);
         self
     }
-    pub fn with_rah_incoming_dps(mut self, rah_incoming_dps: Option<DpsProfile>) -> Self {
-        self.rah_incoming_dps = rah_incoming_dps.into();
+    pub const fn with_reactive_incoming_dps(mut self, reactive_incoming_dps: Option<DpsProfile>) -> Self {
+        self.reactive_incoming_dps = reactive_incoming_dps.into();
         self
     }
 }
@@ -71,12 +74,12 @@ impl<L> FitChangeCmdGen<L> {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FitChangeCmd {
-    pub(in crate::ctl) fn into_ctx_fit(self, fit_id: FitId) -> FitChangeCmdCtxFit {
+    pub(in crate::ctl) const fn into_ctx_fit(self, fit_id: FitId) -> FitChangeCmdCtxFit {
         FitChangeCmdCtxFit { fit_id, core: self }
     }
 }
 impl FitChangeCmdBr {
-    pub(in crate::ctl) fn into_ctx_fit_br(self, fit_id: impl Into<FitIdBr>) -> FitChangeCmdCtxFitBr {
+    pub(in crate::ctl) const fn into_ctx_fit_br(self, fit_id: impl [const] Into<FitIdBr>) -> FitChangeCmdCtxFitBr {
         FitChangeCmdCtxFitBr {
             fit_id: fit_id.into(),
             core: self,
@@ -91,7 +94,7 @@ impl FitChangeCmdBr {
     pub(in crate::ctl) fn br_resolve(self, resps: &CmdResps) -> Result<FitChangeCmd, BrResolveError> {
         Ok(FitChangeCmd {
             sec_status: self.sec_status,
-            rah_incoming_dps: self.rah_incoming_dps,
+            reactive_incoming_dps: self.reactive_incoming_dps,
             fleet_id: match self.fleet_id {
                 TriStateField::Value(fleet_id) => TriStateField::Value(resps.resolve_fleet_id(fleet_id)?),
                 TriStateField::None => TriStateField::None,
@@ -118,7 +121,7 @@ impl FitChangeCmd {
         let Self {
             fleet_id,
             sec_status,
-            rah_incoming_dps,
+            reactive_incoming_dps,
         } = self;
         match fleet_id {
             TriStateField::Value(fleet_id) => core_fit.set_fleet(Some(&fleet_id))?,
@@ -128,9 +131,11 @@ impl FitChangeCmd {
         if let Some(sec_status) = sec_status {
             core_fit.set_sec_status(sec_status);
         }
-        match rah_incoming_dps {
-            TriStateField::Value(rah_incoming_dps) => core_fit.set_rah_incoming_dps(Some(rah_incoming_dps)),
-            TriStateField::None => core_fit.set_rah_incoming_dps(None),
+        match reactive_incoming_dps {
+            TriStateField::Value(reactive_incoming_dps) => {
+                core_fit.set_reactive_incoming_dps(Some(reactive_incoming_dps))
+            }
+            TriStateField::None => core_fit.set_reactive_incoming_dps(None),
             TriStateField::Absent => (),
         }
         Ok(())
@@ -139,7 +144,7 @@ impl FitChangeCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum FitChangeError {
     #[error("failed to set fleet")]
-    FleetSet(#[from] rc::err::FitFleetSetError),
+    FleetSet(#[from] crate::err::core::FitFleetSetError),
 }
 
 impl FitChangeCmdCtxFit {
@@ -151,9 +156,9 @@ impl FitChangeCmdCtxFit {
 #[derive(thiserror::Error, Debug)]
 pub enum FitGetFitChangeError {
     #[error(transparent)]
-    FitGet(#[from] rc::err::FitGetError),
+    FitGet(#[from] crate::err::core::FitGetError),
     #[error("failed to set fleet")]
-    FleetSet(#[source] rc::err::FitFleetSetError),
+    FleetSet(#[source] crate::err::core::FitFleetSetError),
 }
 impl From<FitChangeError> for FitGetFitChangeError {
     fn from(err: FitChangeError) -> Self {

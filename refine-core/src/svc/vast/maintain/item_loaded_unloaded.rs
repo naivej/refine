@@ -1,7 +1,7 @@
 use itertools::chain;
 
 use crate::{
-    Count,
+    Count, DetectedItemKind,
     ad::AItemCatId,
     svc::{
         Vast,
@@ -12,7 +12,7 @@ use crate::{
     },
     ud::{UData, UItem, UItemId, UShipKind},
     util::RMap,
-    val::{DetectedItemKind, ValShipKind},
+    val::ValShipKind,
 };
 
 impl Vast {
@@ -85,7 +85,7 @@ impl Vast {
             UItem::Fighter(fighter) => {
                 let fighter_rib = fighter.get_r_item_base().unwrap();
                 fit_data.item_kind_add(item_uid, fighter_rib.detected_kind, DetectedItemKind::Fighter);
-                let count = fighter.get_count_info().unwrap();
+                let count = fighter.get_count_info_effective().unwrap();
                 fit_data
                     .fighters_volume
                     .insert(item_uid, fighter_rib.volume * count.current.into_pvalue());
@@ -98,20 +98,20 @@ impl Vast {
                         },
                     );
                 }
-                if fighter_rib.is_light_fighter {
-                    fit_data.light_fighters.insert(item_uid);
-                }
                 if fighter_rib.is_heavy_fighter {
                     fit_data.heavy_fighters.insert(item_uid);
+                }
+                if fighter_rib.is_light_fighter {
+                    fit_data.light_fighters.insert(item_uid);
                 }
                 if fighter_rib.is_support_fighter {
                     fit_data.support_fighters.insert(item_uid);
                 }
-                if fighter_rib.is_st_light_fighter {
-                    fit_data.st_light_fighters.insert(item_uid);
-                }
                 if fighter_rib.is_st_heavy_fighter {
                     fit_data.st_heavy_fighters.insert(item_uid);
+                }
+                if fighter_rib.is_st_light_fighter {
+                    fit_data.st_light_fighters.insert(item_uid);
                 }
                 if fighter_rib.is_st_support_fighter {
                     fit_data.st_support_fighters.insert(item_uid);
@@ -180,6 +180,9 @@ impl Vast {
                 let rig_rib = rig.get_r_item_base().unwrap();
                 let rig_rifd = rig.get_r_item_flex_data().unwrap();
                 fit_data.item_kind_add(item_uid, rig_rib.detected_kind, DetectedItemKind::Rig);
+                if let Some(calibration_use) = rig_rib.calibration_use {
+                    fit_data.rigs_calibration.insert(item_uid, calibration_use);
+                }
                 fit_data.rigs_rig_size.insert(item_uid, rig_rib.rig_size);
                 if is_rig_size_mismatch(
                     rig_rib.rig_size,
@@ -262,11 +265,7 @@ impl Vast {
                 fit_data.refresh_rig_size_mismatches(ship_rib.rig_size);
                 // Ship/structure modules are not enforced when ship is not set. When we get one,
                 // fill the data container up
-                for item_uid in chain!(
-                    fit.iter_module_uids(),
-                    fit.rigs.iter().copied(),
-                    fit.services.iter().copied(),
-                ) {
+                for item_uid in chain!(fit.iter_module_uids(), fit.rigs.iter_uids(), fit.services.iter_uids()) {
                     let child_item = u_data.items.get(item_uid);
                     // Not every item is guaranteed to be loaded
                     if let Some(child_item_rib) = child_item.get_r_item_base() {
@@ -360,24 +359,24 @@ impl Vast {
                 let fighter_rib = fighter.get_r_item_base().unwrap();
                 fit_data.item_kind_remove(item_uid, fighter_rib.detected_kind, DetectedItemKind::Fighter);
                 fit_data.fighters_volume.remove(&item_uid);
-                let count = fighter.get_count_info().unwrap();
+                let count = fighter.get_count_info_effective().unwrap();
                 if count.current > count.max {
                     fit_data.fighter_squad_size.remove(&item_uid);
-                }
-                if fighter_rib.is_light_fighter {
-                    fit_data.light_fighters.remove(&item_uid);
                 }
                 if fighter_rib.is_heavy_fighter {
                     fit_data.heavy_fighters.remove(&item_uid);
                 }
+                if fighter_rib.is_light_fighter {
+                    fit_data.light_fighters.remove(&item_uid);
+                }
                 if fighter_rib.is_support_fighter {
                     fit_data.support_fighters.remove(&item_uid);
                 }
-                if fighter_rib.is_st_light_fighter {
-                    fit_data.st_light_fighters.remove(&item_uid);
-                }
                 if fighter_rib.is_st_heavy_fighter {
                     fit_data.st_heavy_fighters.remove(&item_uid);
+                }
+                if fighter_rib.is_st_light_fighter {
+                    fit_data.st_light_fighters.remove(&item_uid);
                 }
                 if fighter_rib.is_st_support_fighter {
                     fit_data.st_support_fighters.remove(&item_uid);
@@ -412,9 +411,7 @@ impl Vast {
                         .remove_l2(module_rib.grp_id, &item_uid);
                 }
                 if let Some(charge_uid) = module.get_charge_uid() {
-                    if module_rib.charge_limit.is_some() {
-                        fit_data.charge_group.remove(&charge_uid);
-                    }
+                    fit_data.charge_group.remove(&charge_uid);
                     if module_rib.charge_size.is_some() {
                         fit_data.charge_size.remove(&charge_uid);
                     }
@@ -442,6 +439,9 @@ impl Vast {
             UItem::Rig(rig) => {
                 let rig_rib = rig.get_r_item_base().unwrap();
                 fit_data.item_kind_remove(item_uid, rig_rib.detected_kind, DetectedItemKind::Rig);
+                if rig_rib.calibration_use.is_some() {
+                    fit_data.rigs_calibration.remove(&item_uid);
+                }
                 fit_data.rigs_rig_size.remove(&item_uid);
                 fit_data.rig_size_mismatches.remove(&item_uid);
                 if rig_rib.ship_limit.is_some() {

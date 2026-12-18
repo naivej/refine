@@ -1,13 +1,16 @@
 use crate::{
-    ChangedItemIdsResp, CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, ServiceState,
-    ctl::core::shared::EffectModes, err::BrResolveError,
+    CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, MoveMode, ServiceState,
+    ctl::{ChangedItemIdsResp, core::shared::EffectModes},
+    err::BrResolveError,
 };
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct ServiceChangeCmd {
     type_id: Option<ItemTypeId>,
+    #[cfg_attr(feature = "serde", serde(rename = "move"))]
+    move_: Option<MoveMode>,
     state: Option<ServiceState>,
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
@@ -32,15 +35,29 @@ pub struct ServiceChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for ServiceChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            move_: Default::default(),
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl ServiceChangeCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
+    pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
         self
     }
-    pub fn with_state(mut self, state: ServiceState) -> Self {
+    pub const fn with_move(mut self, move_: MoveMode) -> Self {
+        self.move_ = Some(move_);
+        self
+    }
+    pub const fn with_state(mut self, state: ServiceState) -> Self {
         self.state = Some(state);
         self
     }
@@ -54,10 +71,13 @@ impl ServiceChangeCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ServiceChangeCmd {
-    pub(in crate::ctl) fn into_ctx_item(self, item_id: ItemId) -> ServiceChangeCmdCtxItem {
+    pub(in crate::ctl) const fn into_ctx_item(self, item_id: ItemId) -> ServiceChangeCmdCtxItem {
         ServiceChangeCmdCtxItem { item_id, core: self }
     }
-    pub(in crate::ctl) fn into_ctx_item_br(self, item_id: impl Into<ItemIdBr>) -> ServiceChangeCmdCtxItemBr {
+    pub(in crate::ctl) const fn into_ctx_item_br(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> ServiceChangeCmdCtxItemBr {
         ServiceChangeCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -84,12 +104,16 @@ impl ServiceChangeCmd {
     pub(in crate::ctl) fn execute(self, core_item: &mut rc::Item) -> Result<ChangedItemIdsResp, ServiceChangeError> {
         let Self {
             type_id,
+            move_,
             state,
             effect_modes,
         } = self;
         let core_service = core_item.dc_service()?;
         if let Some(type_id) = type_id {
             core_service.set_type_id(type_id);
+        }
+        if let Some(move_) = move_ {
+            core_service.move_(move_);
         }
         if let Some(state) = state {
             core_service.set_state(state);
@@ -101,7 +125,7 @@ impl ServiceChangeCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum ServiceChangeError {
     #[error(transparent)]
-    ItemIsNotService(#[from] rc::err::ItemKindMatchError),
+    ItemIsNotService(#[from] crate::err::core::ItemKindMatchError),
 }
 
 impl ServiceChangeCmdCtxItem {
@@ -125,15 +149,15 @@ impl ServiceChangeCmdCtxItem {
     }
 }
 
-pub type ItemGetServiceChangeError = GenItemGetServiceChangeError<rc::err::ItemGetError>;
-pub type FitItemGetServiceChangeError = GenItemGetServiceChangeError<rc::err::FitItemGetError>;
+pub type ItemGetServiceChangeError = GenItemGetServiceChangeError<crate::err::core::ItemGetError>;
+pub type FitItemGetServiceChangeError = GenItemGetServiceChangeError<crate::err::core::FitItemGetError>;
 
 #[derive(thiserror::Error, Debug)]
 pub enum GenItemGetServiceChangeError<E> {
     #[error(transparent)]
     ItemGet(E),
     #[error(transparent)]
-    ItemIsNotService(rc::err::ItemKindMatchError),
+    ItemIsNotService(crate::err::core::ItemKindMatchError),
 }
 impl<E> From<ServiceChangeError> for GenItemGetServiceChangeError<E> {
     fn from(err: ServiceChangeError) -> Self {

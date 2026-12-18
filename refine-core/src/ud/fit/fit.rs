@@ -25,13 +25,13 @@ pub(crate) struct UFit {
     pub(crate) mods_high: UItemVec,
     pub(crate) mods_mid: UItemVec,
     pub(crate) mods_low: UItemVec,
-    pub(crate) rigs: RSet<UItemId>,
-    pub(crate) services: RSet<UItemId>,
+    pub(crate) rigs: UItemVec,
+    pub(crate) services: UItemVec,
     pub(crate) drones: RSet<UItemId>,
     pub(crate) fighters: RSet<UItemId>,
     pub(crate) fw_effects: RSet<UItemId>,
     pub(crate) sec_status: FitSecStatus,
-    pub(crate) rah_incoming_dps: Option<DpsProfile>,
+    pub(crate) reactive_incoming_dps: Option<DpsProfile>,
     // Extra info for fast access
     pub(crate) ship_kind: UShipKind,
 }
@@ -50,13 +50,13 @@ impl UFit {
             mods_high: UItemVec::new(),
             mods_mid: UItemVec::new(),
             mods_low: UItemVec::new(),
-            rigs: RSet::new(),
-            services: RSet::new(),
+            rigs: UItemVec::new(),
+            services: UItemVec::new(),
             drones: RSet::new(),
             fighters: RSet::new(),
             fw_effects: RSet::new(),
             sec_status: FitSecStatus::default(),
-            rah_incoming_dps: None,
+            reactive_incoming_dps: None,
             ship_kind: UShipKind::Unknown,
         }
     }
@@ -88,7 +88,7 @@ impl UFit {
             id: _,
             fleet: _,
             sec_status: _,
-            rah_incoming_dps: _,
+            reactive_incoming_dps: _,
             ship_kind: _,
         } = self;
         chain!(
@@ -102,8 +102,8 @@ impl UFit {
             mods_high.iter_uids(),
             mods_mid.iter_uids(),
             mods_low.iter_uids(),
-            rigs.iter().copied(),
-            services.iter().copied(),
+            rigs.iter_uids(),
+            services.iter_uids(),
             drones.iter().copied(),
             fighters.iter().copied(),
             fw_effects.iter().copied(),
@@ -128,7 +128,7 @@ impl LibGetId<FitId> for UFit {
 mod debug {
     use super::*;
     use crate::{
-        ModRack,
+        ModuleRack,
         dbg::DebugResult,
         ud::{UData, UFighter, UFitId, UItem, UModule},
     };
@@ -159,7 +159,7 @@ mod debug {
                 fw_effects,
                 // Not checked
                 sec_status: _,
-                rah_incoming_dps: _,
+                reactive_incoming_dps: _,
                 ship_kind: _,
             } = self;
             let Some(fit_uid) = u_data.fits.int_id_by_ext_id(id) else {
@@ -276,7 +276,7 @@ mod debug {
                 item.consistency_check(u_data)?;
             }
             // High slot modules
-            for module_uid in mods_high.iter_uids() {
+            for (pos, module_uid) in mods_high.iter() {
                 seen_item_uids.push(module_uid);
                 let Some(item) = u_data.items.try_get(module_uid) else {
                     return Err(Default::default());
@@ -287,14 +287,17 @@ mod debug {
                 if module.get_fit_uid() != fit_uid {
                     return Err(Default::default());
                 }
-                if !matches!(module.get_rack(), ModRack::High) {
+                if !matches!(module.get_rack(), ModuleRack::High) {
+                    return Err(Default::default());
+                }
+                if module.get_pos() != pos {
                     return Err(Default::default());
                 }
                 item.consistency_check(u_data)?;
                 check_module_charge(u_data, fit_uid, module_uid, module, seen_item_uids)?;
             }
             // Mid slot modules
-            for module_uid in mods_mid.iter_uids() {
+            for (pos, module_uid) in mods_mid.iter() {
                 seen_item_uids.push(module_uid);
                 let Some(item) = u_data.items.try_get(module_uid) else {
                     return Err(Default::default());
@@ -305,14 +308,17 @@ mod debug {
                 if module.get_fit_uid() != fit_uid {
                     return Err(Default::default());
                 }
-                if !matches!(module.get_rack(), ModRack::Mid) {
+                if !matches!(module.get_rack(), ModuleRack::Mid) {
+                    return Err(Default::default());
+                }
+                if module.get_pos() != pos {
                     return Err(Default::default());
                 }
                 item.consistency_check(u_data)?;
                 check_module_charge(u_data, fit_uid, module_uid, module, seen_item_uids)?;
             }
             // Low slot modules
-            for module_uid in mods_low.iter_uids() {
+            for (pos, module_uid) in mods_low.iter() {
                 seen_item_uids.push(module_uid);
                 let Some(item) = u_data.items.try_get(module_uid) else {
                     return Err(Default::default());
@@ -323,14 +329,17 @@ mod debug {
                 if module.get_fit_uid() != fit_uid {
                     return Err(Default::default());
                 }
-                if !matches!(module.get_rack(), ModRack::Low) {
+                if !matches!(module.get_rack(), ModuleRack::Low) {
+                    return Err(Default::default());
+                }
+                if module.get_pos() != pos {
                     return Err(Default::default());
                 }
                 item.consistency_check(u_data)?;
                 check_module_charge(u_data, fit_uid, module_uid, module, seen_item_uids)?;
             }
             // Rigs
-            for &rig_uid in rigs.iter() {
+            for (pos, rig_uid) in rigs.iter() {
                 seen_item_uids.push(rig_uid);
                 let Some(item) = u_data.items.try_get(rig_uid) else {
                     return Err(Default::default());
@@ -341,10 +350,13 @@ mod debug {
                 if rig.get_fit_uid() != fit_uid {
                     return Err(Default::default());
                 }
+                if rig.get_pos() != pos {
+                    return Err(Default::default());
+                }
                 item.consistency_check(u_data)?;
             }
             // Services
-            for &service_uid in services.iter() {
+            for (pos, service_uid) in services.iter() {
                 seen_item_uids.push(service_uid);
                 let Some(item) = u_data.items.try_get(service_uid) else {
                     return Err(Default::default());
@@ -353,6 +365,9 @@ mod debug {
                     return Err(Default::default());
                 };
                 if service.get_fit_uid() != fit_uid {
+                    return Err(Default::default());
+                }
+                if service.get_pos() != pos {
                     return Err(Default::default());
                 }
                 item.consistency_check(u_data)?;

@@ -3,10 +3,11 @@ use crate::{
     err::BrResolveError,
     stats::{
         FitStats, StatBrFallibleError, StatCapSim, StatDmg, StatEhp, StatErps, StatInJam, StatJump, StatMining,
-        StatOptionCapBlc, StatOptionCapSim, StatOptionDroneBandwidth, StatOptionEhp, StatOptionErps, StatOptionFitDmg,
-        StatOptionFitMining, StatOptionFitOutCps, StatOptionFitOutNps, StatOptionFitOutRps, StatOptionIncomingJam,
-        StatOptionJump, StatOptionMass, StatOptionRps, StatOutReps, StatResource, StatResult, StatRps,
-        err::{StatFitAppliedError, StatFitShipAppliedError, StatFitShipError, StatJumpError},
+        StatOptionCapDelta, StatOptionCapSim, StatOptionDroneBandwidth, StatOptionEhp, StatOptionErps,
+        StatOptionFitDmg, StatOptionFitMining, StatOptionFitOutCps, StatOptionFitOutNps, StatOptionFitOutRps,
+        StatOptionIncomingJam, StatOptionJump, StatOptionMass, StatOptionRps, StatOutReps, StatResource, StatResult,
+        StatRps,
+        err::core::{StatFitAppliedError, StatFitShipAppliedError, StatFitShipError, StatJumpError},
         exec_shared::{collect_stats_err_both_br, collect_stats_err_inner, collect_stats_err_outer_br},
         fit::FitStatsOptionsResolved,
     },
@@ -26,9 +27,9 @@ impl FitStatsOptionsResolved {
             cpu,
             powergrid,
             calibration,
-            drone_bay_volume,
+            drone_bay,
             drone_bandwidth,
-            fighter_bay_volume,
+            fighter_bay,
             high_slots,
             mid_slots,
             low_slots,
@@ -39,11 +40,11 @@ impl FitStatsOptionsResolved {
             subsystem_slots,
             launched_drones,
             launched_fighters,
-            launched_light_fighters,
             launched_heavy_fighters,
+            launched_light_fighters,
             launched_support_fighters,
-            launched_st_light_fighters,
             launched_st_heavy_fighters,
+            launched_st_light_fighters,
             launched_st_support_fighters,
             resists,
             hp,
@@ -53,7 +54,7 @@ impl FitStatsOptionsResolved {
             erps,
             breach_resist,
             cap_amount,
-            cap_balance,
+            cap_delta,
             cap_sim,
             neut_resist,
             locks,
@@ -107,14 +108,14 @@ impl FitStatsOptionsResolved {
         if *calibration {
             stats.calibration = StatResult::from_stat(core_fit_stats.get_stat_calibration());
         }
-        if *drone_bay_volume {
-            stats.drone_bay_volume = StatResult::from_stat(core_fit_stats.get_stat_drone_bay_volume());
+        if *drone_bay {
+            stats.drone_bay = StatResult::from_stat(core_fit_stats.get_stat_drone_bay());
         }
         if let Some(options) = drone_bandwidth {
             stats.drone_bandwidth = get_drone_bandwidth_stats(core_fit_stats, options);
         }
-        if *fighter_bay_volume {
-            stats.fighter_bay_volume = StatResult::from_stat(core_fit_stats.get_stat_fighter_bay_volume());
+        if *fighter_bay {
+            stats.fighter_bay = StatResult::from_stat(core_fit_stats.get_stat_fighter_bay());
         }
         // Fit slots
         if *high_slots {
@@ -147,23 +148,23 @@ impl FitStatsOptionsResolved {
         if *launched_fighters {
             stats.launched_fighters = StatResult::from_stat(core_fit_stats.get_stat_launched_fighters());
         }
-        if *launched_light_fighters {
-            stats.launched_light_fighters = StatResult::from_stat(core_fit_stats.get_stat_launched_light_fighters());
-        }
         if *launched_heavy_fighters {
             stats.launched_heavy_fighters = StatResult::from_stat(core_fit_stats.get_stat_launched_heavy_fighters());
+        }
+        if *launched_light_fighters {
+            stats.launched_light_fighters = StatResult::from_stat(core_fit_stats.get_stat_launched_light_fighters());
         }
         if *launched_support_fighters {
             stats.launched_support_fighters =
                 StatResult::from_stat(core_fit_stats.get_stat_launched_support_fighters());
         }
-        if *launched_st_light_fighters {
-            stats.launched_st_light_fighters =
-                StatResult::from_stat(core_fit_stats.get_stat_launched_st_light_fighters());
-        }
         if *launched_st_heavy_fighters {
             stats.launched_st_heavy_fighters =
                 StatResult::from_stat(core_fit_stats.get_stat_launched_st_heavy_fighters());
+        }
+        if *launched_st_light_fighters {
+            stats.launched_st_light_fighters =
+                StatResult::from_stat(core_fit_stats.get_stat_launched_st_light_fighters());
         }
         if *launched_st_support_fighters {
             stats.launched_st_support_fighters =
@@ -195,8 +196,8 @@ impl FitStatsOptionsResolved {
         if *cap_amount {
             stats.cap_amount = StatResult::from_result_outer(core_fit_stats.get_stat_cap_amount());
         }
-        if let Some(options) = cap_balance {
-            stats.cap_balance = get_cap_balance_stats(core_fit_stats, options);
+        if let Some(options) = cap_delta {
+            stats.cap_delta = get_cap_delta_stats(core_fit_stats, options);
         }
         if let Some(options) = cap_sim {
             stats.cap_sim = get_cap_sim_stats(core_fit_stats, options);
@@ -379,12 +380,12 @@ fn get_erps_stats(
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Ship cap
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-fn get_cap_balance_stats(
+fn get_cap_delta_stats(
     core_fit_stats: &mut rc::stats::FitStats,
-    options: &[Result<StatOptionCapBlc, BrResolveError>],
+    options: &[Result<StatOptionCapDelta, BrResolveError>],
 ) -> StatResult<Value, StatFitShipAppliedError<!>, StatBrFallibleError<StatFitShipAppliedError<!>>> {
     collect_stats_err_both_br(options, |option| {
-        core_fit_stats.get_stat_cap_balance(option.src_kinds, option.time)
+        core_fit_stats.get_stat_cap_delta(option.src_kinds, option.time, &option.excluded_item_ids)
     })
 }
 fn get_cap_sim_stats(

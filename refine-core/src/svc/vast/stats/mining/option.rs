@@ -1,4 +1,4 @@
-use crate::{misc::DefOption, ud::UItem};
+use crate::{svc::vast::shared::DefOption, ud::UItem};
 
 /// Items which will be included in mining stats.
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
@@ -18,14 +18,14 @@ const impl Default for StatMiningItemKinds {
 }
 impl StatMiningItemKinds {
     /// True to have all supported item kinds enabled by default, false to have them disabled.
-    pub fn new(default: bool) -> Self {
+    pub const fn new(default: bool) -> Self {
         Self { default, .. }
     }
-    pub fn with_module(mut self, enabled: bool) -> Self {
+    pub const fn with_module(mut self, enabled: bool) -> Self {
         self.module = enabled.into();
         self
     }
-    pub fn with_minion(mut self, enabled: bool) -> Self {
+    pub const fn with_minion(mut self, enabled: bool) -> Self {
         self.minion = enabled.into();
         self
     }

@@ -6,15 +6,17 @@ from fw.api.types.dps_profile import DpsProfile
 from fw.api.types.fit import Fit
 from fw.api.types.fleet import Fleet
 from fw.api.types.item import Item
+from fw.api.types.stats import SolStatsResp
 from fw.api.types.validation import FitValResult, SolValResult
-from fw.consts import ApiFitInfoMode, ApiFleetInfoMode, ApiItemInfoMode, ApiSolInfoMode, ApiValInfoMode
+from fw.consts import ApiFitInfoMode, ApiFleetInfoMode, ApiItemInfoMode, ApiSolInfoMode, ApiValResultMode
 from fw.util import Absent, AttrDict, AttrHookDef, Default, is_subset
 
 if typing.TYPE_CHECKING:
     from fw import eve
     from fw.aliases import JsonPredicate, ReqHook
     from fw.api import ApiClient
-    from fw.api.aliases import DpsProfileAlias
+    from fw.api.aliases import DpsProfileAlias, StatsOptions
+    from fw.api.types.stats import FitStatsOptions, FleetStatsOptions, ItemStatsOptions
     from fw.api.types.validation import ValOptions
     from fw.consts import ApiEffMode, ApiNpcProp, ApiOptionalReload, ApiRearmMinion, ApiSecZone
     from fw.response import Response
@@ -138,6 +140,29 @@ class Sol(AttrDict):
             self._data = resp.json()
         return self
 
+    def get_stats(
+            self, *,
+            fleet_options: StatsOptions[FleetStatsOptions] | type[Absent] = Absent,
+            fit_options: StatsOptions[FitStatsOptions] | type[Absent] = Absent,
+            item_options: StatsOptions[ItemStatsOptions] | type[Absent] = Absent,
+            hook_req: ReqHook | None = None,
+            status_code: int = 200,
+            json_predicate: JsonPredicate = None,
+    ) -> SolStatsResp | None:
+        req = self._client.get_sol_stats_request(
+            sol_id=self.id,
+            fleet_options=fleet_options,
+            fit_options=fit_options,
+            item_options=item_options)
+        if hook_req is not None:
+            hook_req(req)
+        resp = req.send()
+        self.check()
+        resp.check(status_code=status_code, json_predicate=json_predicate)
+        if resp.status_code == 200:
+            return SolStatsResp(data=resp.json())
+        return None
+
     def validate(
             self, *,
             fit_ids: list[str] | type[Absent | Default] = Default,
@@ -148,13 +173,13 @@ class Sol(AttrDict):
         resp_simple = self.__validate_sol(
             fit_ids=fit_ids,
             options=options,
-            val_info_mode=ApiValInfoMode.simple,
+            val_result_mode=ApiValResultMode.simple,
             status_code=status_code,
             json_predicate=json_predicate)
         resp_detailed = self.__validate_sol(
             fit_ids=fit_ids,
             options=options,
-            val_info_mode=ApiValInfoMode.detailed,
+            val_result_mode=ApiValResultMode.detailed,
             status_code=status_code,
             json_predicate=json_predicate)
         # Ensure simple results are consistent with full results
@@ -168,7 +193,7 @@ class Sol(AttrDict):
                 resp_fit_simple = self.__validate_fit(
                     fit_id=fit_id,
                     options=options,
-                    val_info_mode=ApiValInfoMode.simple,
+                    val_result_mode=ApiValResultMode.simple,
                     status_code=200,
                     json_predicate=None)
                 result_fit_simple = FitValResult(data=resp_fit_simple.json())
@@ -176,7 +201,7 @@ class Sol(AttrDict):
                 resp_fit_detailed = self.__validate_fit(
                     fit_id=fit_id,
                     options=options,
-                    val_info_mode=ApiValInfoMode.detailed,
+                    val_result_mode=ApiValResultMode.detailed,
                     status_code=200,
                     json_predicate=None)
                 result_fit_detailed = FitValResult(data=resp_fit_detailed.json())
@@ -189,14 +214,14 @@ class Sol(AttrDict):
             self, *,
             fit_ids: list[str] | type[Absent | Default] = Default,
             options: ValOptions | type[Absent],
-            val_info_mode: ApiValInfoMode | type[Absent] = Absent,
+            val_result_mode: ApiValResultMode | type[Absent] = Absent,
             status_code: int = 200,
             json_predicate: JsonPredicate = None,
     ) -> SolValResult | None:
         resp = self.__validate_sol(
             fit_ids=fit_ids,
             options=options,
-            val_info_mode=val_info_mode,
+            val_result_mode=val_result_mode,
             status_code=status_code,
             json_predicate=json_predicate)
         if resp.status_code == 200:
@@ -207,7 +232,7 @@ class Sol(AttrDict):
             self, *,
             fit_ids: list[str] | type[Absent | Default],
             options: ValOptions | type[Absent],
-            val_info_mode: ApiValInfoMode | type[Absent],
+            val_result_mode: ApiValResultMode | type[Absent],
             status_code: int,
             json_predicate: JsonPredicate,
     ) -> Response:
@@ -217,7 +242,7 @@ class Sol(AttrDict):
             sol_id=self.id,
             fit_ids=fit_ids,
             options=options,
-            val_info_mode=val_info_mode).send()
+            val_result_mode=val_result_mode).send()
         self._client.check_sol(sol_id=self.id)
         resp.check(status_code=status_code, json_predicate=json_predicate)
         return resp
@@ -226,7 +251,7 @@ class Sol(AttrDict):
             self, *,
             fit_id: str,
             options: ValOptions | type[Absent],
-            val_info_mode: ApiValInfoMode | type[Absent],
+            val_result_mode: ApiValResultMode | type[Absent],
             status_code: int,
             json_predicate: JsonPredicate,
     ) -> Response:
@@ -234,7 +259,7 @@ class Sol(AttrDict):
             sol_id=self.id,
             fit_id=fit_id,
             options=options,
-            val_info_mode=val_info_mode).send()
+            val_result_mode=val_result_mode).send()
         self._client.check_sol(sol_id=self.id)
         resp.check(status_code=status_code, json_predicate=json_predicate)
         return resp
@@ -302,7 +327,7 @@ class Sol(AttrDict):
             self, *,
             fleet_id: str | type[Absent] = Absent,
             sec_status: float | type[Absent] = Absent,
-            rah_incoming_dps: DpsProfileAlias | type[Absent] = Absent,
+            reactive_incoming_dps: DpsProfileAlias | type[Absent] = Absent,
             fit_info_mode: ApiFitInfoMode | type[Absent] = ApiFitInfoMode.id,
             item_info_mode: ApiItemInfoMode | type[Absent] = Absent,
             status_code: int = 201,
@@ -312,7 +337,7 @@ class Sol(AttrDict):
             sol_id=self.id,
             fleet_id=fleet_id,
             sec_status=sec_status,
-            rah_incoming_dps=rah_incoming_dps,
+            reactive_incoming_dps=reactive_incoming_dps,
             fit_info_mode=fit_info_mode,
             item_info_mode=item_info_mode).send()
         self.check()

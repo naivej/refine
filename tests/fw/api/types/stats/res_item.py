@@ -12,7 +12,7 @@ from .stat_rps import StatRps
 from .stat_sensors import StatSensors
 
 
-class ItemBatchStats(AttrDict):
+class ItemStatsResp(AttrDict):
 
     def __init__(self, *, data: dict) -> None:
         super().__init__(data=data, hooks={'item': AttrHookDef(func=lambda d: ItemStats(data=d))})
@@ -31,6 +31,13 @@ class ItemStats(AttrDict):
                 NttList(StatOutRps(data=e) if e is not None else None for e in d)
                 if d is not None else None)),
             'outgoing_cps': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
+            # Resources
+            'cpu_use': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
+            'powergrid_use': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
+            'calibration_use': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
+            'drone_bay_use': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
+            'drone_bandwidth_use': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
+            'fighter_bay_use': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
             # Tank
             'resists': AttrHookDef(func=lambda d: NttList(StatResists(data=e) for e in d) if d is not None else None),
             'hp': AttrHookDef(func=lambda d: NttList(StatHp(data=e) for e in d) if d is not None else None),
@@ -41,7 +48,7 @@ class ItemStats(AttrDict):
             'breach_resist': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
             # Cap
             'cap_amount': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
-            'cap_balance': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
+            'cap_delta': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),
             'cap_sim': AttrHookDef(func=lambda d: (
                 NttList(StatCapSim.from_data(data=e) for e in d) if d is not None else None)),
             'neut_resist': AttrHookDef(func=lambda d: NttList(d) if d is not None else None),

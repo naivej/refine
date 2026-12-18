@@ -1,3 +1,5 @@
+use itertools::Itertools;
+
 use crate::{
     Count, ItemGrpId, ItemId,
     ad::AItemGrpId,
@@ -5,7 +7,7 @@ use crate::{
     svc::{Calc, SvcCtx, vast::VastFitData},
     ud::UItemId,
     util::{RMapRMap, RSet},
-    val::ValResult,
+    val::{ValFailItemIterator, ValResult},
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -51,6 +53,16 @@ pub struct ValMaxGroupItemInfo {
     /// Max count of items in the group for this item not to fail the validation.
     #[cfg_attr(feature = "serde", vec_map(value))]
     pub limit: Count,
+}
+
+impl ValFailItemIterator for ValMaxGroupFail {
+    fn iter_item_ids(&self) -> impl ExactSizeIterator<Item = ItemId> {
+        self.groups
+            .iter()
+            .flat_map(|group| group.items.iter().map(|item| item.item_id))
+            .collect_vec()
+            .into_iter()
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -144,13 +156,15 @@ fn validate_fast(
         return true;
     };
     for group_items in max_group.values() {
-        let actual = Count::from_usize(group_items.len());
+        let actual = Count::from_usize_clamped(group_items.len());
         for (&item_uid, &limited) in group_items.iter() {
             if !limited {
                 continue;
             }
-            let allowed = get_max_allowed_item_count(ctx, calc, item_uid, attr_rid);
-            if actual > allowed && !kfs.contains(&item_uid) {
+            if let Some(allowed) = get_max_allowed_item_count(ctx, calc, item_uid, attr_rid)
+                && actual > allowed
+                && !kfs.contains(&item_uid)
+            {
                 return false;
             }
         }
@@ -170,14 +184,16 @@ fn validate_verbose(
     };
     let mut groups = Vec::new();
     for (&item_grp_aid, group_items) in max_group.iter() {
-        let actual = Count::from_usize(group_items.len());
+        let actual = Count::from_usize_clamped(group_items.len());
         let mut items = Vec::new();
         for (&item_uid, &limited) in group_items.iter() {
             if !limited {
                 continue;
             }
-            let item_limit = get_max_allowed_item_count(ctx, calc, item_uid, attr_rid);
-            if actual > item_limit && !kfs.contains(&item_uid) {
+            if let Some(item_limit) = get_max_allowed_item_count(ctx, calc, item_uid, attr_rid)
+                && actual > item_limit
+                && !kfs.contains(&item_uid)
+            {
                 items.push(ValMaxGroupItemInfo {
                     item_id: ctx.u_data.items.ext_id_by_int_id(item_uid),
                     limit: item_limit,
@@ -204,6 +220,11 @@ fn validate_verbose(
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Helpers
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-fn get_max_allowed_item_count(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, attr_rid: RAttrId) -> Count {
-    Count::from_value_rounded(calc.get_item_attr_oextra(ctx, item_uid, attr_rid).unwrap())
+fn get_max_allowed_item_count(ctx: &SvcCtx, calc: &mut Calc, item_uid: UItemId, attr_rid: RAttrId) -> Option<Count> {
+    let limit = Count::from_value_rounded(calc.get_item_attr_oextra(ctx, item_uid, attr_rid).unwrap());
+    // Limit of 0 means no limit
+    match limit > Count::ZERO {
+        true => Some(limit),
+        false => None,
+    }
 }

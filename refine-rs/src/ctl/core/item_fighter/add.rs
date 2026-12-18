@@ -1,7 +1,10 @@
 use crate::{
-    AbilityId, AddedItemIdsResp, CmdResps, Coordinates, CountNz, EffectId, EffectMode, FitId, FitIdBr, ItemId,
-    ItemIdBr, ItemTypeId, MinionState, Movement, RearmMinion,
-    ctl::core::shared::{Abilities, EffectModes},
+    AbilityId, CmdResps, Coordinates, CountNz, EffectId, EffectMode, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId,
+    MinionState, Movement, RearmMinion,
+    ctl::{
+        AddedItemIdsResp,
+        core::shared::{Abilities, EffectModes},
+    },
     err::BrResolveError,
 };
 
@@ -52,10 +55,10 @@ pub struct FighterAddCmdCtxFitGen<F, I> {
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<I> FighterAddCmdGen<I> {
-    pub fn new(type_id: ItemTypeId, state: MinionState) -> Self {
+    pub const fn new(type_id: ItemTypeId, state: MinionState) -> Self {
         Self { type_id, state, .. }
     }
-    pub fn with_count_override(mut self, count_override: CountNz) -> Self {
+    pub const fn with_count_override(mut self, count_override: CountNz) -> Self {
         self.count_override = Some(count_override);
         self
     }
@@ -63,15 +66,15 @@ impl<I> FighterAddCmdGen<I> {
         self.abilities.extend(abilities);
         self
     }
-    pub fn with_rearm_minion_override(mut self, rearm_minion_override: RearmMinion) -> Self {
+    pub const fn with_rearm_minion_override(mut self, rearm_minion_override: RearmMinion) -> Self {
         self.rearm_minion_override = Some(rearm_minion_override);
         self
     }
-    pub fn with_coordinates(mut self, coordinates: Coordinates) -> Self {
+    pub const fn with_coordinates(mut self, coordinates: Coordinates) -> Self {
         self.coordinates = Some(coordinates);
         self
     }
-    pub fn with_movement(mut self, movement: Movement) -> Self {
+    pub const fn with_movement(mut self, movement: Movement) -> Self {
         self.movement = Some(movement);
         self
     }
@@ -89,12 +92,12 @@ impl<I> FighterAddCmdGen<I> {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FighterAddCmd {
-    pub(in crate::ctl) fn into_ctx_fit(self, fit_id: FitId) -> FighterAddCmdCtxFit {
+    pub(in crate::ctl) const fn into_ctx_fit(self, fit_id: FitId) -> FighterAddCmdCtxFit {
         FighterAddCmdCtxFit { fit_id, core: self }
     }
 }
 impl FighterAddCmdBr {
-    pub(in crate::ctl) fn into_ctx_fit_br(self, fit_id: impl Into<FitIdBr>) -> FighterAddCmdCtxFitBr {
+    pub(in crate::ctl) const fn into_ctx_fit_br(self, fit_id: impl [const] Into<FitIdBr>) -> FighterAddCmdCtxFitBr {
         FighterAddCmdCtxFitBr {
             fit_id: fit_id.into(),
             core: self,
@@ -159,7 +162,7 @@ impl FighterAddCmd {
             match core_fighter.add_proj(projectee_item_id) {
                 Ok(..) => (),
                 // Silently accept failure due to existing projection
-                Err(rc::err::ProjAddError::ProjectionAlreadyExists(..)) => (),
+                Err(crate::err::core::ProjAddError::ProjectionAlreadyExists(..)) => (),
                 Err(err) => return Err(err.into()),
             }
         }
@@ -169,7 +172,7 @@ impl FighterAddCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum FighterAddError {
     #[error("failed to add projection")]
-    ProjAdd(#[from] rc::err::ProjAddError),
+    ProjAdd(#[from] crate::err::core::ProjAddError),
 }
 
 impl FighterAddCmdCtxFit {
@@ -181,9 +184,9 @@ impl FighterAddCmdCtxFit {
 #[derive(thiserror::Error, Debug)]
 pub enum FitGetFighterAddError {
     #[error(transparent)]
-    FitGet(#[from] rc::err::FitGetError),
+    FitGet(#[from] crate::err::core::FitGetError),
     #[error("failed to add projection")]
-    ProjAdd(#[source] rc::err::ProjAddError),
+    ProjAdd(#[source] crate::err::core::ProjAddError),
 }
 impl From<FighterAddError> for FitGetFighterAddError {
     fn from(err: FighterAddError) -> Self {

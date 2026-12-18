@@ -1,4 +1,4 @@
-use crate::{AddedItemIdsResp, CmdResps, FitId, FitIdBr, ItemTypeId, err::BrResolveError};
+use crate::{CmdResps, FitId, FitIdBr, ItemTypeId, ctl::AddedItemIdsResp, err::BrResolveError};
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
@@ -28,7 +28,7 @@ pub struct ItemAutodetectAddCmdCtxFitGen<F> {
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ItemAutodetectAddCmd {
-    pub fn new(type_id: ItemTypeId) -> Self {
+    pub const fn new(type_id: ItemTypeId) -> Self {
         Self { type_id }
     }
 }
@@ -37,10 +37,13 @@ impl ItemAutodetectAddCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl ItemAutodetectAddCmd {
-    pub(in crate::ctl) fn into_ctx_fit(self, fit_id: FitId) -> ItemAutodetectAddCmdCtxFit {
+    pub(in crate::ctl) const fn into_ctx_fit(self, fit_id: FitId) -> ItemAutodetectAddCmdCtxFit {
         ItemAutodetectAddCmdCtxFit { fit_id, core: self }
     }
-    pub(in crate::ctl) fn into_ctx_fit_br(self, fit_id: impl Into<FitIdBr>) -> ItemAutodetectAddCmdCtxFitBr {
+    pub(in crate::ctl) const fn into_ctx_fit_br(
+        self,
+        fit_id: impl [const] Into<FitIdBr>,
+    ) -> ItemAutodetectAddCmdCtxFitBr {
         ItemAutodetectAddCmdCtxFitBr {
             fit_id: fit_id.into(),
             core: self,
@@ -72,7 +75,7 @@ impl ItemAutodetectAddCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum ItemAutodetectAddError {
     #[error(transparent)]
-    ItemAutodetectAdd(#[from] rc::err::FitItemAutodetectAddError),
+    ItemAutodetectAdd(#[from] crate::err::core::FitItemAutodetectAddError),
 }
 
 impl ItemAutodetectAddCmdCtxFit {
@@ -87,9 +90,9 @@ impl ItemAutodetectAddCmdCtxFit {
 #[derive(thiserror::Error, Debug)]
 pub enum FitGetItemAutodetectAddError {
     #[error(transparent)]
-    FitGet(#[from] rc::err::FitGetError),
+    FitGet(#[from] crate::err::core::FitGetError),
     #[error(transparent)]
-    ItemAutodetectAdd(rc::err::FitItemAutodetectAddError),
+    ItemAutodetectAdd(crate::err::core::FitItemAutodetectAddError),
 }
 impl From<ItemAutodetectAddError> for FitGetItemAutodetectAddError {
     fn from(err: ItemAutodetectAddError) -> Self {

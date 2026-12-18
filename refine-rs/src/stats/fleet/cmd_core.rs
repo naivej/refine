@@ -3,7 +3,7 @@ use rc::Lender;
 use crate::{
     CmdResps, FitId, FitIdBr, FleetId, FleetIdBr, ItemId, ItemIdBr,
     err::BrResolveError,
-    shared::{BrResolveInfallible, OvrdCompact, OvrdMapHeavy},
+    misc::BrResolveInfallible,
     stats::{
         FitStatsOptionsGen, FleetStatsOptionsGen, FleetStatsResp, ItemStatsOptionsGen,
         exec_shared::{
@@ -13,6 +13,7 @@ use crate::{
         fit::FitStatsOptionsResolved,
         item::ItemStatsOptionsResolved,
     },
+    util::{OvrdCompact, OvrdMapHeavy},
 };
 
 // Core commands
@@ -34,15 +35,6 @@ pub struct FleetStatsCmdGen<F, I> {
     #[cfg_attr(feature = "serde", serde(default))]
     item_options: OvrdCompact<I, ItemStatsOptionsGen<F, I>>,
 }
-impl<F, I> Default for FleetStatsCmdGen<F, I> {
-    fn default() -> Self {
-        Self {
-            fleet_options: Default::default(),
-            fit_options: Default::default(),
-            item_options: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type FleetStatsCmdCtxFleet = FleetStatsCmdCtxFleetGen<FleetId, FitId, ItemId>;
@@ -63,15 +55,31 @@ pub struct FleetStatsCmdCtxFleetGen<L, F, I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<F, I> Default for FleetStatsCmdGen<F, I> {
+    fn default() -> Self {
+        Self {
+            fleet_options: Default::default(),
+            fit_options: Default::default(),
+            item_options: Default::default(),
+        }
+    }
+}
 impl<F, I> FleetStatsCmdGen<F, I> {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_fleet(mut self, options: FleetStatsOptionsGen<I>) -> Self {
+    pub const fn with_fleet(mut self, options: FleetStatsOptionsGen<I>) -> Self
+    where
+        I: [const] std::marker::Destruct,
+    {
         self.fleet_options = options;
         self
     }
-    pub fn with_fit_default(mut self, options: FitStatsOptionsGen<F, I>) -> Self {
+    pub const fn with_fit_default(mut self, options: FitStatsOptionsGen<F, I>) -> Self
+    where
+        F: [const] std::marker::Destruct,
+        I: [const] std::marker::Destruct,
+    {
         self.fit_options.set_default(options);
         self
     }
@@ -83,7 +91,11 @@ impl<F, I> FleetStatsCmdGen<F, I> {
         self.fit_options.add_overrides(options, fit_ids);
         self
     }
-    pub fn with_item_default(mut self, options: ItemStatsOptionsGen<F, I>) -> Self {
+    pub const fn with_item_default(mut self, options: ItemStatsOptionsGen<F, I>) -> Self
+    where
+        F: [const] std::marker::Destruct,
+        I: [const] std::marker::Destruct,
+    {
         self.item_options.set_default(options);
         self
     }
@@ -101,7 +113,10 @@ impl<F, I> FleetStatsCmdGen<F, I> {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FleetStatsCmdBr {
-    pub(in crate::stats) fn into_ctx_fleet_br(self, fleet_id: impl Into<FleetIdBr>) -> FleetStatsCmdCtxFleetBr {
+    pub(in crate::stats) const fn into_ctx_fleet_br(
+        self,
+        fleet_id: impl [const] Into<FleetIdBr>,
+    ) -> FleetStatsCmdCtxFleetBr {
         FleetStatsCmdCtxFleetBr {
             fleet_id: fleet_id.into(),
             core: self,
@@ -173,5 +188,5 @@ impl FleetStatsCmdCtxFleet {
 #[derive(thiserror::Error, Debug)]
 pub enum FleetGetFleetStatsError {
     #[error(transparent)]
-    FleetGet(#[from] rc::err::FleetGetError),
+    FleetGet(#[from] crate::err::core::FleetGetError),
 }

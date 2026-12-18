@@ -1,7 +1,7 @@
 use crate::{UnitInterval, stats::StatTimeOptions};
 
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Copy, Clone, Default)]
+#[derive(Copy, Clone)]
 pub struct StatOptionRps {
     #[cfg_attr(feature = "serde", serde(default))]
     pub(in crate::stats) time: StatTimeOptions = StatTimeOptions::default(),
@@ -12,15 +12,20 @@ pub struct StatOptionRps {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for StatOptionRps {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl StatOptionRps {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_time(mut self, time: StatTimeOptions) -> Self {
+    pub const fn with_time(mut self, time: StatTimeOptions) -> Self {
         self.time = time;
         self
     }
-    pub fn with_shield_perc(mut self, shield_perc: UnitInterval) -> Self {
+    pub const fn with_shield_perc(mut self, shield_perc: UnitInterval) -> Self {
         self.shield_perc = shield_perc;
         self
     }

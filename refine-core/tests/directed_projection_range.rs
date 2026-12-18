@@ -1,6 +1,6 @@
 use refine_core::{
     AddMode, AttrId, Coordinates, DogmaEffectId, EffectId, EffectMode, EveAttrId, ItemCommon, ItemId, ItemTypeId,
-    ModRack, ModuleState, PValue, ProjRange, RangedProj, Sol, SolOwned, Src, Value,
+    ModuleRack, ModuleState, PValue, ProjRange, RangedProj, Sol, SolOwned, Src, Value,
     ed::{
         EAttr, EAttrId, EData, EEffect, EEffectCatId, EEffectId, EFloat, EItem, EItemAttr, EItemCatId, EItemEffect,
         EItemGroup, EItemGrpId, EItemId, EveDataHandlerCore, err::EveDataHandlerError,
@@ -196,7 +196,7 @@ fn add_fit(sol: &mut Sol, x: f64, web: i32) -> (ItemId, ItemId) {
         .get_item_id();
     let web = fit
         .add_module(
-            ModRack::Mid,
+            ModuleRack::Mid,
             AddMode::Append,
             ItemTypeId::from_i32(web),
             ModuleState::Active,

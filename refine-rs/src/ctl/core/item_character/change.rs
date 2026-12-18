@@ -1,11 +1,12 @@
 use crate::{
-    ChangedItemIdsResp, CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId,
-    ctl::core::shared::EffectModes, err::BrResolveError,
+    CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId,
+    ctl::{ChangedItemIdsResp, core::shared::EffectModes},
+    err::BrResolveError,
 };
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct CharacterChangeCmd {
     type_id: Option<ItemTypeId>,
     state: Option<bool>,
@@ -64,15 +65,24 @@ pub struct CharacterChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for CharacterChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl CharacterChangeCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
+    pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
         self
     }
-    pub fn with_state(mut self, state: bool) -> Self {
+    pub const fn with_state(mut self, state: bool) -> Self {
         self.state = Some(state);
         self
     }
@@ -86,19 +96,25 @@ impl CharacterChangeCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl CharacterChangeCmd {
-    pub(in crate::ctl) fn into_ctx_via_fit(self, fit_id: FitId) -> CharacterChangeCmdCtxAny {
+    pub(in crate::ctl) const fn into_ctx_via_fit(self, fit_id: FitId) -> CharacterChangeCmdCtxAny {
         CharacterChangeCmdCtxAny::Fit(CharacterChangeCmdCtxFit { fit_id, core: self })
     }
-    pub(in crate::ctl) fn into_ctx_via_item(self, item_id: ItemId) -> CharacterChangeCmdCtxAny {
+    pub(in crate::ctl) const fn into_ctx_via_item(self, item_id: ItemId) -> CharacterChangeCmdCtxAny {
         CharacterChangeCmdCtxAny::Item(CharacterChangeCmdCtxItem { item_id, core: self })
     }
-    pub(in crate::ctl) fn into_ctx_br_via_fit(self, fit_id: impl Into<FitIdBr>) -> CharacterChangeCmdCtxAnyBr {
+    pub(in crate::ctl) const fn into_ctx_br_via_fit(
+        self,
+        fit_id: impl [const] Into<FitIdBr>,
+    ) -> CharacterChangeCmdCtxAnyBr {
         CharacterChangeCmdCtxAnyBr::Fit(CharacterChangeCmdCtxFitBr {
             fit_id: fit_id.into(),
             core: self,
         })
     }
-    pub(in crate::ctl) fn into_ctx_br_via_item(self, item_id: impl Into<ItemIdBr>) -> CharacterChangeCmdCtxAnyBr {
+    pub(in crate::ctl) const fn into_ctx_br_via_item(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> CharacterChangeCmdCtxAnyBr {
         CharacterChangeCmdCtxAnyBr::Item(CharacterChangeCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -181,7 +197,7 @@ pub enum FitCharacterChangeError {
 #[derive(thiserror::Error, Debug)]
 pub enum ItemCharacterChangeError {
     #[error(transparent)]
-    ItemIsNotCharacter(#[from] rc::err::ItemKindMatchError),
+    ItemIsNotCharacter(#[from] crate::err::core::ItemKindMatchError),
 }
 
 impl CharacterChangeCmdCtxAny {
@@ -212,7 +228,7 @@ impl CharacterChangeCmdCtxFit {
 #[derive(thiserror::Error, Debug)]
 pub enum FitGetCharacterChangeError {
     #[error(transparent)]
-    FitGet(#[from] rc::err::FitGetError),
+    FitGet(#[from] crate::err::core::FitGetError),
     #[error("fit {0} has no character set")]
     FitNoCharacter(FitId),
 }
@@ -236,5 +252,5 @@ impl CharacterChangeCmdCtxItem {
 #[derive(thiserror::Error, Debug)]
 pub enum ItemGetCharacterChangeError {
     #[error(transparent)]
-    ItemGet(#[from] rc::err::CharacterGetError),
+    ItemGet(#[from] crate::err::core::CharacterGetError),
 }

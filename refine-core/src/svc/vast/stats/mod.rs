@@ -1,10 +1,10 @@
 #[cfg(feature = "dev")]
-pub(crate) use cap::StatCapBlcNosfsOptionsInt;
+pub(crate) use cap::StatCapDeltaNosfsOptionsInt;
 pub use cap::{
-    StatCapBlcNosfs, StatCapBlcRegen, StatCapBlcSrcKinds, StatCapSim, StatCapSimPyfa, StatCapSimPyfaError,
+    StatCapDeltaNosfs, StatCapDeltaRegen, StatCapDeltaSrcKinds, StatCapSim, StatCapSimPyfa, StatCapSimPyfaError,
     StatCapSimStagger, StatCapSimTraceRequest,
 };
-pub(crate) use cap::{StatCapBlcSrcKindsInt, StatCapSimStaggerInt};
+pub(crate) use cap::{StatCapDeltaSrcKindsInt, StatCapSimStaggerInt};
 pub use charge_options::StatItemChargeOptions;
 pub use crit_options::StatCritOptions;
 pub use dmg::{StatDmg, StatDmgApplied, StatDmgEntry, StatDmgEntryApplied, StatDmgEntryBreacher, StatDmgItemKinds};
@@ -16,7 +16,7 @@ pub use mining::{StatMining, StatMiningEntry, StatMiningItemKinds, StatMiningRes
 pub use mobility::{StatAgilityError, StatMaxWarpRangeError, StatWarpSpeedError};
 pub use neut::StatNeutItemKinds;
 pub use orps::{StatOutRepItemKinds, StatOutReps};
-pub use resource::{StatFighterBayVolume, StatResource};
+pub use resource::{StatFighterBay, StatResource};
 pub use sensors::{StatProbingSizeError, StatSensors, StatSensorsKind};
 pub(crate) use shared::{calc_regen, regenerate};
 pub use slot::StatSlot;

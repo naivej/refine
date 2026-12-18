@@ -1,7 +1,11 @@
 use crate::{
-    AutochargeInfo, BoosterInfo, CharacterInfo, ChargeInfo, DroneInfo, FighterInfo, FwEffectInfo, ImplantInfo, ItemId,
-    ItemInfoMode, ItemTypeId, ModuleInfo, ProjEffectInfo, RigInfo, ServiceInfo, ShipInfo, SkillInfo, StanceInfo,
-    SubsystemInfo, SwEffectInfo, shared::OvrdMapLight,
+    AttrId, EffectId, ItemAttrValues, ItemEffectInfo, ItemId, ItemTypeId, Modification,
+    info::{
+        AutochargeInfo, BoosterInfo, CharacterInfo, ChargeInfo, DroneInfo, FighterInfo, FwEffectInfo, ImplantInfo,
+        ItemInfoFull, ItemInfoMode, ModuleInfo, ProjEffectInfo, RigInfo, ServiceInfo, ShipInfo, SkillInfo, StanceInfo,
+        SubsystemInfo, SwEffectInfo,
+    },
+    util::OvrdMapLight,
 };
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize), serde(untagged))]
@@ -28,23 +32,59 @@ pub enum ItemInfo {
 impl ItemInfo {
     pub fn get_type_id(&self) -> Option<ItemTypeId> {
         match self {
-            Self::Autocharge(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::Booster(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::Character(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::Charge(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::Drone(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::Fighter(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::FwEffect(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::Implant(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::Module(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::ProjEffect(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::Rig(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::Service(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::Ship(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::Skill(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::Stance(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::Subsystem(inner) => inner.extended.as_ref().map(|v| v.type_id),
-            Self::SwEffect(inner) => inner.extended.as_ref().map(|v| v.type_id),
+            Self::Autocharge(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::Booster(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::Character(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::Charge(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::Drone(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::Fighter(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::FwEffect(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::Implant(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::Module(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::ProjEffect(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::Rig(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::Service(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::Ship(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::Skill(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::Stance(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::Subsystem(inner) => inner.partial.as_ref().map(|v| v.type_id),
+            Self::SwEffect(inner) => inner.partial.as_ref().map(|v| v.type_id),
+        }
+    }
+    pub fn get_attrs(&self) -> Option<&Vec<(AttrId, ItemAttrValues)>> {
+        self.get_full().map(|v| &v.attrs)
+    }
+    pub fn get_effects(&self) -> Option<&Vec<(EffectId, ItemEffectInfo)>> {
+        self.get_full().map(|v| &v.effects)
+    }
+    pub fn get_mods(&self) -> Option<&Vec<(AttrId, Vec<Modification>)>> {
+        self.get_full().map(|v| &v.mods)
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+// Non-public
+////////////////////////////////////////////////////////////////////////////////////////////////////
+impl ItemInfo {
+    fn get_full(&self) -> Option<&ItemInfoFull> {
+        match self {
+            Self::Autocharge(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::Booster(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::Character(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::Charge(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::Drone(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::Fighter(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::FwEffect(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::Implant(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::Module(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::ProjEffect(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::Rig(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::Service(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::Ship(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::Skill(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::Stance(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::Subsystem(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
+            Self::SwEffect(inner) => inner.partial.as_ref().and_then(|v| v.full.as_ref()),
         }
     }
 }

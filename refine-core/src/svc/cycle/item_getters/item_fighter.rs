@@ -4,7 +4,7 @@ use super::{
     self_killers::{SelfKillerEffectInfo, SelfKillerItemInfo},
 };
 use crate::{
-    Count, PValue, RearmMinion, UnitInterval,
+    Count, PValue, RearmMinion, UnitInterval, Value,
     rd::REffectId,
     svc::{
         SvcCtx,
@@ -29,12 +29,12 @@ pub(super) fn get_fighter_cseq_map<'c>(
     fighter_co: FighterCyclingOptions,
 ) -> Option<&'c CseqMap> {
     cseq_cache.get_or_build(item_uid, fighter_co, |cseq_build, fighter_co| {
-        build_fighter_cseq_map(cseq_build, ctx, calc, item_uid, fighter, fighter_co)
+        make_fighter_cseq_map(cseq_build, ctx, calc, item_uid, fighter, fighter_co)
     })
 }
 
 #[must_use]
-pub(super) fn build_fighter_cseq_map(
+pub(super) fn make_fighter_cseq_map(
     cseq_build: &mut CseqBuild,
     ctx: &SvcCtx,
     calc: &mut Calc,
@@ -49,7 +49,7 @@ pub(super) fn build_fighter_cseq_map(
     match fighter_co {
         FighterCyclingOptions::Burst => burst_fill_cseqs(ctx, calc, item_uid, fighter, effect_rids, cseq_build),
         FighterCyclingOptions::Sim { rearm_minions } => {
-            let rearm_minions = ctx.u_data.get_item_rearm_minion(item_uid, rearm_minions);
+            let rearm_minions = ctx.u_data.get_item_rearm_minion_resolved(item_uid, rearm_minions);
             match rearm_minions {
                 RearmMinion::Disabled => sim_no_rearm_fill_cseqs(ctx, calc, item_uid, fighter, effect_rids, cseq_build),
                 RearmMinion::OnFirstEmpty => {
@@ -396,9 +396,14 @@ fn sim_rearm_other_info_to_cseq(
 ) -> Option<CycleSeq<CycleDataFull, CSeqHardDtFull>> {
     let active_and_cooldown_duration = effect_info.active_duration + effect_info.cooldown_duration;
     let full_cycle_count = Count::from_pvalue_trunced(in_space_duration / active_and_cooldown_duration);
-    let in_space_duration_left = in_space_duration % active_and_cooldown_duration;
-    let extra_cycle = if in_space_duration_left >= effect_info.active_duration {
-        ExtraCycle::ActiveFull(PValue::from_value_unchecked(
+    // Float errors are cancelled in the count, so time left is derived from it for them to agree
+    let in_space_duration_left = in_space_duration - active_and_cooldown_duration * full_cycle_count.into_pvalue();
+    let in_space_duration_left = match in_space_duration_left > Value::FLOAT_TOLERANCE {
+        true => PValue::from_value_unchecked(in_space_duration_left),
+        false => PValue::ZERO,
+    };
+    let extra_cycle = if in_space_duration_left + PValue::FLOAT_TOLERANCE >= effect_info.active_duration {
+        ExtraCycle::ActiveFull(PValue::from_finite_value_clamped(
             in_space_duration_left - effect_info.active_duration,
         ))
     } else if in_space_duration_left + PValue::FLOAT_TOLERANCE >= PValue::SERVER_TICK_S {

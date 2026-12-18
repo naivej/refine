@@ -1,11 +1,12 @@
 use crate::{
-    ChangedItemIdsResp, CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, SkillLevel,
-    ctl::core::shared::EffectModes, err::BrResolveError,
+    CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, SkillLevel,
+    ctl::{ChangedItemIdsResp, core::shared::EffectModes},
+    err::BrResolveError,
 };
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct SkillChangeCmd {
     type_id: Option<ItemTypeId>,
     level: Option<SkillLevel>,
@@ -33,19 +34,29 @@ pub struct SkillChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for SkillChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            level: Default::default(),
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl SkillChangeCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
+    pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
         self
     }
-    pub fn with_level(mut self, level: SkillLevel) -> Self {
+    pub const fn with_level(mut self, level: SkillLevel) -> Self {
         self.level = Some(level);
         self
     }
-    pub fn with_state(mut self, state: bool) -> Self {
+    pub const fn with_state(mut self, state: bool) -> Self {
         self.state = Some(state);
         self
     }
@@ -59,10 +70,13 @@ impl SkillChangeCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SkillChangeCmd {
-    pub(in crate::ctl) fn into_ctx_item(self, item_id: ItemId) -> SkillChangeCmdCtxItem {
+    pub(in crate::ctl) const fn into_ctx_item(self, item_id: ItemId) -> SkillChangeCmdCtxItem {
         SkillChangeCmdCtxItem { item_id, core: self }
     }
-    pub(in crate::ctl) fn into_ctx_item_br(self, item_id: impl Into<ItemIdBr>) -> SkillChangeCmdCtxItemBr {
+    pub(in crate::ctl) const fn into_ctx_item_br(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> SkillChangeCmdCtxItemBr {
         SkillChangeCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -110,9 +124,9 @@ impl SkillChangeCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum SkillChangeError {
     #[error(transparent)]
-    ItemIsNotSkill(#[from] rc::err::ItemKindMatchError),
+    ItemIsNotSkill(#[from] crate::err::core::ItemKindMatchError),
     #[error(transparent)]
-    TypeIdSet(#[from] rc::err::SkillTypeIdSetError),
+    TypeIdSet(#[from] crate::err::core::SkillTypeIdSetError),
 }
 
 impl SkillChangeCmdCtxItem {
@@ -133,17 +147,17 @@ impl SkillChangeCmdCtxItem {
     }
 }
 
-pub type ItemGetSkillChangeError = GenItemGetSkillChangeError<rc::err::ItemGetError>;
-pub type FitItemGetSkillChangeError = GenItemGetSkillChangeError<rc::err::FitItemGetError>;
+pub type ItemGetSkillChangeError = GenItemGetSkillChangeError<crate::err::core::ItemGetError>;
+pub type FitItemGetSkillChangeError = GenItemGetSkillChangeError<crate::err::core::FitItemGetError>;
 
 #[derive(thiserror::Error, Debug)]
 pub enum GenItemGetSkillChangeError<E> {
     #[error(transparent)]
     ItemGet(E),
     #[error(transparent)]
-    ItemIsNotSkill(rc::err::ItemKindMatchError),
+    ItemIsNotSkill(crate::err::core::ItemKindMatchError),
     #[error(transparent)]
-    TypeIdSet(rc::err::SkillTypeIdSetError),
+    TypeIdSet(crate::err::core::SkillTypeIdSetError),
 }
 impl<E> From<SkillChangeError> for GenItemGetSkillChangeError<E> {
     fn from(err: SkillChangeError) -> Self {

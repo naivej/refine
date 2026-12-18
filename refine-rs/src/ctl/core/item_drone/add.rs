@@ -1,6 +1,8 @@
 use crate::{
-    AddMutation, AddedItemIdsResp, CmdResps, Coordinates, EffectId, EffectMode, FitId, FitIdBr, ItemId, ItemIdBr,
-    ItemTypeId, MinionState, Movement, NpcProp, ctl::core::shared::EffectModes, err::BrResolveError,
+    CmdResps, Coordinates, EffectId, EffectMode, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId, MinionState, Movement,
+    NpcProp,
+    ctl::{AddMutation, AddedItemIdsResp, core::shared::EffectModes},
+    err::BrResolveError,
 };
 
 // Core commands
@@ -48,22 +50,22 @@ pub struct DroneAddCmdCtxFitGen<F, I> {
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl<I> DroneAddCmdGen<I> {
-    pub fn new(type_id: ItemTypeId, state: MinionState) -> Self {
+    pub const fn new(type_id: ItemTypeId, state: MinionState) -> Self {
         Self { type_id, state, .. }
     }
-    pub fn with_mutation(mut self, mutation: AddMutation) -> Self {
+    pub const fn with_mutation(mut self, mutation: AddMutation) -> Self {
         self.mutation = Some(mutation);
         self
     }
-    pub fn with_npc_prop_override(mut self, npc_prop_override: NpcProp) -> Self {
+    pub const fn with_npc_prop_override(mut self, npc_prop_override: NpcProp) -> Self {
         self.npc_prop_override = Some(npc_prop_override);
         self
     }
-    pub fn with_coordinates(mut self, coordinates: Coordinates) -> Self {
+    pub const fn with_coordinates(mut self, coordinates: Coordinates) -> Self {
         self.coordinates = Some(coordinates);
         self
     }
-    pub fn with_movement(mut self, movement: Movement) -> Self {
+    pub const fn with_movement(mut self, movement: Movement) -> Self {
         self.movement = Some(movement);
         self
     }
@@ -81,12 +83,12 @@ impl<I> DroneAddCmdGen<I> {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl DroneAddCmd {
-    pub(in crate::ctl) fn into_ctx_fit(self, fit_id: FitId) -> DroneAddCmdCtxFit {
+    pub(in crate::ctl) const fn into_ctx_fit(self, fit_id: FitId) -> DroneAddCmdCtxFit {
         DroneAddCmdCtxFit { fit_id, core: self }
     }
 }
 impl DroneAddCmdBr {
-    pub(in crate::ctl) fn into_ctx_fit_br(self, fit_id: impl Into<FitIdBr>) -> DroneAddCmdCtxFitBr {
+    pub(in crate::ctl) const fn into_ctx_fit_br(self, fit_id: impl [const] Into<FitIdBr>) -> DroneAddCmdCtxFitBr {
         DroneAddCmdCtxFitBr {
             fit_id: fit_id.into(),
             core: self,
@@ -149,7 +151,7 @@ impl DroneAddCmd {
             match core_drone.add_proj(projectee_item_id) {
                 Ok(..) => (),
                 // Silently accept failure due to existing projection
-                Err(rc::err::ProjAddError::ProjectionAlreadyExists(..)) => (),
+                Err(crate::err::core::ProjAddError::ProjectionAlreadyExists(..)) => (),
                 Err(err) => return Err(err.into()),
             }
         }
@@ -159,7 +161,7 @@ impl DroneAddCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum DroneAddError {
     #[error("failed to add projection")]
-    ProjAdd(#[from] rc::err::ProjAddError),
+    ProjAdd(#[from] crate::err::core::ProjAddError),
 }
 
 impl DroneAddCmdCtxFit {
@@ -171,9 +173,9 @@ impl DroneAddCmdCtxFit {
 #[derive(thiserror::Error, Debug)]
 pub enum FitGetDroneAddError {
     #[error(transparent)]
-    FitGet(#[from] rc::err::FitGetError),
+    FitGet(#[from] crate::err::core::FitGetError),
     #[error("failed to add projection")]
-    ProjAdd(#[source] rc::err::ProjAddError),
+    ProjAdd(#[source] crate::err::core::ProjAddError),
 }
 impl From<DroneAddError> for FitGetDroneAddError {
     fn from(err: DroneAddError) -> Self {

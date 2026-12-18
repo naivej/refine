@@ -1,14 +1,14 @@
 use crate::{
     Coordinates, Drone,
-    misc::Xyz,
     sol::{SolCore, UndoStep},
     ud::UItemId,
+    util::Xyz,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Public
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-impl<'s> Drone<'s> {
+impl<'sol> Drone<'sol> {
     /// Set drone position in its solar system.
     pub fn set_coordinates(&mut self, coordinates: Coordinates) {
         self.sol

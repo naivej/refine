@@ -101,6 +101,29 @@ def test_known_failures(client, consts):
         failing=[eve_rig2_id, eve_rig5_id])
 
 
+def test_ignore_current_fails(client, consts):
+    eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_cost)
+    eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_capacity)
+    eve_rig1_id = client.mk_eve_rig(attrs={eve_use_attr_id: 150})
+    eve_rig2_id = client.mk_eve_rig(attrs={eve_use_attr_id: 100})
+    eve_rig3_id = client.mk_eve_rig(attrs={eve_use_attr_id: -10})
+    eve_rig4_id = client.mk_eve_rig(attrs={eve_use_attr_id: 0})
+    eve_rig5_id = client.mk_eve_rig(attrs={eve_use_attr_id: 0.5})
+    eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 125})
+    client.create_sources()
+    api_sol = client.create_sol()
+    api_fit = api_sol.create_fit()
+    api_fit.set_ship(type_id=eve_ship_id)
+    api_fit.add_rig(type_id=eve_rig1_id)
+    api_fit.add_rig(type_id=eve_rig2_id)
+    # Verification - items failing before the try are known failures of the validation
+    api_fit.check_try_fit_items(
+        val_options=ValOptions(calibration=True),
+        ignore_current_fails=True,
+        passing=[eve_rig3_id, eve_rig4_id],
+        failing=[eve_rig2_id, eve_rig5_id])
+
+
 def test_modified_use(client, consts):
     # Calibration use is never modified, so the lib just uses unmodified attributes for faster
     # access to the attr value
@@ -304,27 +327,30 @@ def test_no_attr_max(client, consts):
 def test_criterion_rig_state(client, consts):
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_cost)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_capacity)
-    eve_rig1_id = client.mk_eve_rig(attrs={eve_use_attr_id: 150})
+    eve_rig1_id = client.mk_eve_rig(attrs={eve_use_attr_id: 50})
     eve_rig2_id = client.mk_eve_rig(attrs={eve_use_attr_id: 100})
+    eve_rig3_id = client.mk_eve_rig(attrs={eve_use_attr_id: 75})
     eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 125})
     client.create_sources()
     api_sol = client.create_sol()
     api_fit = api_sol.create_fit()
     api_fit.set_ship(type_id=eve_ship_id)
     api_fit.add_rig(type_id=eve_rig1_id, state=False)
-    # Verification - disabled rigs do not use the resource
+    # Verification - disabled rigs use the resource as well
     api_stats = api_fit.get_stats(options=FitStatsOptions(calibration=True))
-    assert api_stats.calibration.one() == (approx(0), approx(125))
-    api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig2_id], failing=[eve_rig1_id])
+    assert api_stats.calibration.one() == (approx(50), approx(125))
+    api_fit.check_try_fit_items(val_options=ValOptions(calibration=True), passing=[eve_rig3_id], failing=[eve_rig2_id])
 
 
 def test_criterion_item_kind(client, consts):
     # Validation applies only to rigs
+    eve_grp_id = client.mk_eve_charge_group()
     eve_use_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_cost)
     eve_max_attr_id = client.mk_eve_attr(id_=consts.EveAttr.upgrade_capacity)
+    eve_group_attr_id = client.mk_eve_attr(id_=consts.EveAttr.charge_group1)
     eve_capacity_attr_id = client.mk_eve_attr(id_=consts.EveAttr.capacity)
     eve_booster_id = client.mk_eve_booster(attrs={eve_use_attr_id: 150})
-    eve_charge_id = client.mk_eve_charge(attrs={eve_use_attr_id: 150})
+    eve_charge_id = client.mk_eve_charge(grp_id=eve_grp_id, attrs={eve_use_attr_id: 150})
     eve_drone_id = client.mk_eve_drone(attrs={eve_use_attr_id: 150})
     eve_fighter_id = client.mk_eve_fighter(attrs={eve_use_attr_id: 150})
     eve_implant_id = client.mk_eve_implant(attrs={eve_use_attr_id: 150})
@@ -332,7 +358,7 @@ def test_criterion_item_kind(client, consts):
     eve_rig_id = client.mk_eve_rig(attrs={eve_use_attr_id: 150})
     eve_service_id = client.mk_eve_service(attrs={eve_use_attr_id: 150})
     eve_subsystem_id = client.mk_eve_subsystem(attrs={eve_use_attr_id: 150})
-    eve_launcher_id = client.mk_eve_item(attrs={eve_capacity_attr_id: 1})
+    eve_launcher_id = client.mk_eve_item(attrs={eve_group_attr_id: eve_grp_id, eve_capacity_attr_id: 1})
     eve_ship_id = client.mk_eve_ship(attrs={eve_max_attr_id: 125, eve_use_attr_id: 150})
     client.create_sources()
     api_sol = client.create_sol()

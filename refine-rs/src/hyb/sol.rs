@@ -1,21 +1,27 @@
 use crate::{
-    AutochargeChangeCmd, BoosterAddCmd, BoosterChangeCmd, CharacterChangeCmd, CharacterSetCmd, CharacterUnsetCmd,
-    ChargeChangeCmd, CmdResp, CmdResps, DroneAddCmdBr, DroneChangeCmdBr, FighterAddCmdBr, FighterChangeCmdBr,
-    FitAddCmdBr, FitChangeCmdBr, FitIdBr, FitInfoCmdBr, FitRemoveCmd, FleetAddCmdBr, FleetChangeCmdBr, FleetIdBr,
-    FleetInfoCmdBr, FleetRemoveCmd, FwEffectAddCmd, FwEffectChangeCmd, ImplantAddCmd, ImplantChangeCmd,
-    ItemAutodetectAddCmd, ItemIdBr, ItemInfoCmdBr, ItemRemoveCmd, ModuleAddCmdBr, ModuleChangeCmdBr,
-    ProjEffectAddCmdBr, ProjEffectChangeCmdBr, RigAddCmd, RigChangeCmd, ServiceAddCmd, ServiceChangeCmd, ShipChangeCmd,
-    ShipSetCmd, ShipUnsetCmd, SkillAddCmd, SkillChangeCmd, SolChangeCmd, SolChangeEnumCmd, SolChangeEnumCmdBr,
-    SolInfoCmdBr, SolInfoEnumCmdBr, StanceChangeCmd, StanceSetCmd, StanceUnsetCmd, SubsystemAddCmd, SubsystemChangeCmd,
-    SwEffectAddCmd, SwEffectChangeCmd,
-    err::{BrResolveError, SolChangeEnumError, SolInfoEnumError},
-    info::SolInfoEnumCmd,
+    CmdResp, CmdResps, FitIdBr, FleetIdBr, ItemIdBr,
+    ctl::{
+        AutochargeChangeCmd, BoosterAddCmd, BoosterChangeCmd, CharacterChangeCmd, CharacterSetCmd, CharacterUnsetCmd,
+        ChargeChangeCmd, DroneAddCmdBr, DroneChangeCmdBr, FighterAddCmdBr, FighterChangeCmdBr, FitAddCmdBr,
+        FitChangeCmdBr, FitRemoveCmd, FleetAddCmdBr, FleetChangeCmdBr, FleetRemoveCmd, FwEffectAddCmd,
+        FwEffectChangeCmd, ImplantAddCmd, ImplantChangeCmd, ItemAutodetectAddCmd, ItemRemoveCmd, ModuleAddCmdBr,
+        ModuleChangeCmdBr, ProjEffectAddCmdBr, ProjEffectChangeCmdBr, RigAddCmd, RigChangeCmd, ServiceAddCmd,
+        ServiceChangeCmd, ShipChangeCmd, ShipSetCmd, ShipUnsetCmd, SkillAddCmd, SkillChangeCmd, SolChangeCmd,
+        SolChangeEnumCmd, SolChangeEnumCmdBr, StanceChangeCmd, StanceSetCmd, StanceUnsetCmd, SubsystemAddCmd,
+        SubsystemChangeCmd, SwEffectAddCmd, SwEffectChangeCmd, err::SolChangeEnumError,
+    },
+    err::BrResolveError,
+    info::{
+        FitInfoCmdBr, FleetInfoCmdBr, ItemInfoCmdBr, SolInfoCmdBr, SolInfoEnumCmd, SolInfoEnumCmdBr,
+        err::SolInfoEnumError,
+    },
     stats::{
         FitStatsCmdBr, FleetStatsCmdBr, ItemStatsCmdBr, SolStatsCmdBr, SolStatsEnumCmd, SolStatsEnumCmdBr,
         err::SolStatsEnumError,
     },
     svc::SolCtx,
     trial::{FitTryItemsCmdBr, SolTryItemsEnumCmd, SolTryItemsEnumCmdBr, err::SolTryItemsEnumError},
+    tx::{RollbackCmd, SavepointCmd, TxEnumCmd},
     val::{FitValCmdBr, SolValCmdBr, SolValEnumCmd, SolValEnumCmdBr, err::SolValEnumError},
 };
 
@@ -28,9 +34,17 @@ pub(crate) enum SolHybridCmd {
     TryItems(SolTryItemsEnumCmd),
 }
 
+/// Single (non-backref) commands should not carry transaction-related variants, they are spared
+/// from that using this type.
+pub(crate) enum SolHybridStep {
+    Tx(TxEnumCmd),
+    Cmd(SolHybridCmd),
+}
+
 #[cfg_attr(feature = "serde", derive(serde::Deserialize), serde(untagged))]
 #[derive(Clone)]
 pub enum SolHybridCmdBr {
+    Tx(TxEnumCmd),
     Ctl(SolChangeEnumCmdBr),
     Info(SolInfoEnumCmdBr),
     Stats(SolStatsEnumCmdBr),
@@ -41,312 +55,323 @@ pub enum SolHybridCmdBr {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+// Transactions
+impl SavepointCmd {
+    pub const fn into_sol_hyb_br(self) -> SolHybridCmdBr {
+        SolHybridCmdBr::Tx(self.into_tx())
+    }
+}
+impl RollbackCmd {
+    pub const fn into_sol_hyb_br(self) -> SolHybridCmdBr {
+        SolHybridCmdBr::Tx(self.into_tx())
+    }
+}
 // Solar system
 impl SolChangeCmd {
-    pub fn into_sol_hyb_br(self) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br())
     }
 }
 // Fleet
 impl FleetAddCmdBr {
-    pub fn into_sol_hyb_br(self) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br())
     }
 }
 impl FleetChangeCmdBr {
-    pub fn into_sol_hyb_br(self, fleet_id: impl Into<FleetIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fleet_id: impl [const] Into<FleetIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fleet_id))
     }
 }
 impl FleetRemoveCmd {
-    pub fn into_sol_hyb_br(self, fleet_id: impl Into<FleetIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fleet_id: impl [const] Into<FleetIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fleet_id))
     }
 }
 // Fit
 impl FitAddCmdBr {
-    pub fn into_sol_hyb_br(self) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br())
     }
 }
 impl FitChangeCmdBr {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl FitRemoveCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 // Item
 impl ItemAutodetectAddCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl ItemRemoveCmd {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - autocharge
 impl AutochargeChangeCmd {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - booster
 impl BoosterAddCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl BoosterChangeCmd {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - character
 impl CharacterSetCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl CharacterChangeCmd {
-    pub fn into_sol_hyb_br_via_fit(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br_via_fit(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br_via_fit(fit_id))
     }
-    pub fn into_sol_hyb_br_via_item(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br_via_item(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br_via_item(item_id))
     }
 }
 impl CharacterUnsetCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 // Item - charge
 impl ChargeChangeCmd {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - drone
 impl DroneAddCmdBr {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl DroneChangeCmdBr {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - fighter
 impl FighterAddCmdBr {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl FighterChangeCmdBr {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - fit-wide effect
 impl FwEffectAddCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl FwEffectChangeCmd {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - implant
 impl ImplantAddCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl ImplantChangeCmd {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - module
 impl ModuleAddCmdBr {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl ModuleChangeCmdBr {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - projected effect
 impl ProjEffectAddCmdBr {
-    pub fn into_sol_hyb_br(self) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br())
     }
 }
 impl ProjEffectChangeCmdBr {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - rig
 impl RigAddCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl RigChangeCmd {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - service
 impl ServiceAddCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl ServiceChangeCmd {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - ship
 impl ShipSetCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl ShipChangeCmd {
-    pub fn into_sol_hyb_br_via_fit(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br_via_fit(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br_via_fit(fit_id))
     }
-    pub fn into_sol_hyb_br_via_item(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br_via_item(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br_via_item(item_id))
     }
 }
 impl ShipUnsetCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 // Item - skill
 impl SkillAddCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl SkillChangeCmd {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - stance
 impl StanceSetCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl StanceChangeCmd {
-    pub fn into_sol_hyb_br_via_fit(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br_via_fit(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br_via_fit(fit_id))
     }
-    pub fn into_sol_hyb_br_via_item(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br_via_item(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br_via_item(item_id))
     }
 }
 impl StanceUnsetCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 // Item - subsystem
 impl SubsystemAddCmd {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(fit_id))
     }
 }
 impl SubsystemChangeCmd {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Item - system-wide effect
 impl SwEffectAddCmd {
-    pub fn into_sol_hyb_br(self) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br())
     }
 }
 impl SwEffectChangeCmd {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Ctl(self.into_sol_ctl_br(item_id))
     }
 }
 // Info
 impl SolInfoCmdBr {
-    pub fn into_sol_hyb_br(self) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self) -> SolHybridCmdBr {
         SolHybridCmdBr::Info(self.into_sol_info_br())
     }
 }
 impl FleetInfoCmdBr {
-    pub fn into_sol_hyb_br(self, fleet_id: impl Into<FleetIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fleet_id: impl [const] Into<FleetIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Info(self.into_sol_info_br(fleet_id))
     }
 }
 impl FitInfoCmdBr {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Info(self.into_sol_info_br(fit_id))
     }
 }
 impl ItemInfoCmdBr {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Info(self.into_sol_info_br(item_id))
     }
 }
 // Stats
 impl SolStatsCmdBr {
-    pub fn into_sol_hyb_br(self) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self) -> SolHybridCmdBr {
         SolHybridCmdBr::Stats(self.into_sol_stats_br())
     }
 }
 impl FleetStatsCmdBr {
-    pub fn into_sol_hyb_br(self, fleet_id: impl Into<FleetIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fleet_id: impl [const] Into<FleetIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Stats(self.into_sol_stats_br(fleet_id))
     }
 }
 impl FitStatsCmdBr {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Stats(self.into_sol_stats_br(fit_id))
     }
 }
 impl ItemStatsCmdBr {
-    pub fn into_sol_hyb_br(self, item_id: impl Into<ItemIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, item_id: impl [const] Into<ItemIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Stats(self.into_sol_stats_br(item_id))
     }
 }
 // Validation
 impl SolValCmdBr {
-    pub fn into_sol_hyb_br(self) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self) -> SolHybridCmdBr {
         SolHybridCmdBr::Val(self.into_sol_val_br())
     }
 }
 impl FitValCmdBr {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::Val(self.into_sol_val_br(fit_id))
     }
 }
 // Try items
 impl FitTryItemsCmdBr {
-    pub fn into_sol_hyb_br(self, fit_id: impl Into<FitIdBr>) -> SolHybridCmdBr {
+    pub const fn into_sol_hyb_br(self, fit_id: impl [const] Into<FitIdBr>) -> SolHybridCmdBr {
         SolHybridCmdBr::TryItems(self.into_sol_try_br(fit_id))
     }
 }
@@ -355,14 +380,15 @@ impl FitTryItemsCmdBr {
 // Backref resolution
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SolHybridCmdBr {
-    pub(crate) fn br_resolve(self, resps: &CmdResps) -> Result<SolHybridCmd, BrResolveError> {
-        Ok(match self {
+    pub(crate) fn br_resolve(self, resps: &CmdResps) -> Result<SolHybridStep, BrResolveError> {
+        Ok(SolHybridStep::Cmd(match self {
+            Self::Tx(tx_cmd) => return Ok(SolHybridStep::Tx(tx_cmd)),
             Self::Ctl(ctl_cmd) => SolHybridCmd::Ctl(ctl_cmd.br_resolve(resps)?),
             Self::Info(info_cmd) => SolHybridCmd::Info(info_cmd.br_resolve(resps)?),
             Self::Stats(stats_cmd) => SolHybridCmd::Stats(stats_cmd.br_resolve(resps)?),
             Self::Val(val_cmd) => SolHybridCmd::Val(val_cmd.br_resolve(resps)?),
             Self::TryItems(try_cmd) => SolHybridCmd::TryItems(try_cmd.br_resolve(resps)?),
-        })
+        }))
     }
 }
 

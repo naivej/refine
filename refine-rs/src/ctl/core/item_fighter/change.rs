@@ -1,7 +1,10 @@
 use crate::{
-    AbilityId, ChangedItemIdsResp, CmdResps, Coordinates, CountNz, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId,
-    MinionState, Movement, RearmMinion, TriStateField,
-    ctl::core::shared::{Abilities, EffectModes},
+    AbilityId, CmdResps, Coordinates, CountNz, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, MinionState,
+    Movement, RearmMinion, TriStateField,
+    ctl::{
+        ChangedItemIdsResp,
+        core::shared::{Abilities, EffectModes},
+    },
     err::BrResolveError,
 };
 
@@ -34,22 +37,6 @@ pub struct FighterChangeCmdGen<I> {
     #[cfg_attr(feature = "serde", serde(default))]
     effect_modes: EffectModes,
 }
-impl<I> Default for FighterChangeCmdGen<I> {
-    fn default() -> Self {
-        Self {
-            type_id: Default::default(),
-            state: Default::default(),
-            count_override: Default::default(),
-            rearm_minion_override: Default::default(),
-            coordinates: Default::default(),
-            movement: Default::default(),
-            add_proj_item_ids: Default::default(),
-            rm_proj_item_ids: Default::default(),
-            abilities: Default::default(),
-            effect_modes: Default::default(),
-        }
-    }
-}
 
 // Extra context commands
 pub type FighterChangeCmdCtxItem = FighterChangeCmdCtxItemGen<ItemId>;
@@ -70,19 +57,35 @@ pub struct FighterChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<I> Default for FighterChangeCmdGen<I> {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            count_override: Default::default(),
+            rearm_minion_override: Default::default(),
+            coordinates: Default::default(),
+            movement: Default::default(),
+            add_proj_item_ids: Default::default(),
+            rm_proj_item_ids: Default::default(),
+            abilities: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl<I> FighterChangeCmdGen<I> {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
+    pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
         self
     }
-    pub fn with_state(mut self, state: MinionState) -> Self {
+    pub const fn with_state(mut self, state: MinionState) -> Self {
         self.state = Some(state);
         self
     }
-    pub fn with_count_override(mut self, count_override: Option<CountNz>) -> Self {
+    pub const fn with_count_override(mut self, count_override: Option<CountNz>) -> Self {
         self.count_override = count_override.into();
         self
     }
@@ -90,15 +93,15 @@ impl<I> FighterChangeCmdGen<I> {
         self.abilities.extend(abilities);
         self
     }
-    pub fn with_rearm_minion_override(mut self, rearm_minion_override: Option<RearmMinion>) -> Self {
+    pub const fn with_rearm_minion_override(mut self, rearm_minion_override: Option<RearmMinion>) -> Self {
         self.rearm_minion_override = rearm_minion_override.into();
         self
     }
-    pub fn with_coordinates(mut self, coordinates: Coordinates) -> Self {
+    pub const fn with_coordinates(mut self, coordinates: Coordinates) -> Self {
         self.coordinates = Some(coordinates);
         self
     }
-    pub fn with_movement(mut self, movement: Movement) -> Self {
+    pub const fn with_movement(mut self, movement: Movement) -> Self {
         self.movement = Some(movement);
         self
     }
@@ -120,12 +123,15 @@ impl<I> FighterChangeCmdGen<I> {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FighterChangeCmd {
-    pub(in crate::ctl) fn into_ctx_item(self, item_id: ItemId) -> FighterChangeCmdCtxItem {
+    pub(in crate::ctl) const fn into_ctx_item(self, item_id: ItemId) -> FighterChangeCmdCtxItem {
         FighterChangeCmdCtxItem { item_id, core: self }
     }
 }
 impl FighterChangeCmdBr {
-    pub(in crate::ctl) fn into_ctx_item_br(self, item_id: impl Into<ItemIdBr>) -> FighterChangeCmdCtxItemBr {
+    pub(in crate::ctl) const fn into_ctx_item_br(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> FighterChangeCmdCtxItemBr {
         FighterChangeCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -185,7 +191,7 @@ impl FighterChangeCmd {
             match core_fighter.get_proj(projectee_item_id) {
                 Ok(core_proj) => core_proj.remove(),
                 // Silently accept failure due to missing projection
-                Err(rc::err::ProjGetError::ProjectionNotFound(..)) => (),
+                Err(crate::err::core::ProjGetError::ProjectionNotFound(..)) => (),
                 Err(err) => return Err(err.into()),
             }
         }
@@ -221,7 +227,7 @@ impl FighterChangeCmd {
             match core_fighter.add_proj(projectee_item_id) {
                 Ok(..) => (),
                 // Silently accept failure due to existing projection
-                Err(rc::err::ProjAddError::ProjectionAlreadyExists(..)) => (),
+                Err(crate::err::core::ProjAddError::ProjectionAlreadyExists(..)) => (),
                 Err(err) => return Err(err.into()),
             }
         }
@@ -231,11 +237,11 @@ impl FighterChangeCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum FighterChangeError {
     #[error(transparent)]
-    ItemIsNotFighter(#[from] rc::err::ItemKindMatchError),
+    ItemIsNotFighter(#[from] crate::err::core::ItemKindMatchError),
     #[error("failed to add projection")]
-    ProjAdd(#[from] rc::err::ProjAddError),
+    ProjAdd(#[from] crate::err::core::ProjAddError),
     #[error("failed to remove projection")]
-    ProjRemove(#[from] rc::err::ProjGetError),
+    ProjRemove(#[from] crate::err::core::ProjGetError),
 }
 
 impl FighterChangeCmdCtxItem {
@@ -259,19 +265,19 @@ impl FighterChangeCmdCtxItem {
     }
 }
 
-pub type ItemGetFighterChangeError = GenItemGetFighterChangeError<rc::err::ItemGetError>;
-pub type FitItemGetFighterChangeError = GenItemGetFighterChangeError<rc::err::FitItemGetError>;
+pub type ItemGetFighterChangeError = GenItemGetFighterChangeError<crate::err::core::ItemGetError>;
+pub type FitItemGetFighterChangeError = GenItemGetFighterChangeError<crate::err::core::FitItemGetError>;
 
 #[derive(thiserror::Error, Debug)]
 pub enum GenItemGetFighterChangeError<E> {
     #[error(transparent)]
     ItemGet(E),
     #[error(transparent)]
-    ItemIsNotFighter(rc::err::ItemKindMatchError),
+    ItemIsNotFighter(crate::err::core::ItemKindMatchError),
     #[error("failed to add projection")]
-    ProjAdd(#[source] rc::err::ProjAddError),
+    ProjAdd(#[source] crate::err::core::ProjAddError),
     #[error("failed to remove projection")]
-    ProjRemove(#[source] rc::err::ProjGetError),
+    ProjRemove(#[source] crate::err::core::ProjGetError),
 }
 impl<E> From<FighterChangeError> for GenItemGetFighterChangeError<E> {
     fn from(err: FighterChangeError) -> Self {

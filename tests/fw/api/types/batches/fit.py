@@ -41,9 +41,11 @@ from fw.api.commands import (
     FitStatsItemCmd,
     FitTryItemsFitCmd,
     FitValFitCmd,
+    TxRollbackCmd,
+    TxSavepointCmd,
 )
-from fw.api.types.item import ModAddMode
-from fw.api.types.stats import FitBatchStats, ItemBatchStats
+from fw.api.types.item import AddMode
+from fw.api.types.stats import FitStatsResp, ItemStatsResp
 from fw.api.types.validation import FitValResult
 from fw.consts import ApiMinionState, ApiModuleState, ApiServiceState, Rack
 from fw.util import Absent, Default
@@ -56,18 +58,18 @@ if typing.TYPE_CHECKING:
     from fw.api import ApiClient
     from fw.api.aliases import DpsProfileAlias, InfoMode, MutaAdd, MutaChange, StatsOptions
     from fw.api.types.fit import Fit
-    from fw.api.types.item import Item, ModMoveMode
+    from fw.api.types.item import Item, MoveMode
     from fw.api.types.stats import FitStatsOptions, ItemStatsOptions
     from fw.api.types.validation import ValOptions
     from fw.consts import (
         ApiEffMode,
         ApiFitInfoMode,
         ApiItemInfoMode,
-        ApiModRmMode,
         ApiNpcProp,
         ApiOptionalReload,
         ApiRearmMinion,
-        ApiValInfoMode,
+        ApiRmMode,
+        ApiValResultMode,
     )
 
 
@@ -111,6 +113,15 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
             self._fill_entity_data(resp_data=resp.json())
 
     ################################################################################################
+    # Transactions
+    ################################################################################################
+    def savepoint(self) -> None:
+        self._commands.append(TxSavepointCmd())
+
+    def rollback(self) -> None:
+        self._commands.append(TxRollbackCmd())
+
+    ################################################################################################
     # Control
     ################################################################################################
     # Fit
@@ -118,12 +129,12 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
             self, *,
             fleet_id: str | type[Absent] = Absent,
             sec_status: float | type[Absent] = Absent,
-            rah_incoming_dps: DpsProfileAlias | type[Absent] = Absent,
+            reactive_incoming_dps: DpsProfileAlias | type[Absent] = Absent,
     ) -> None:
         command = FitCtlFitChangeCmd(
             fleet_id=fleet_id,
             sec_status=sec_status,
-            rah_incoming_dps=rah_incoming_dps)
+            reactive_incoming_dps=reactive_incoming_dps)
         self._commands.append(command)
 
     # Item
@@ -135,7 +146,7 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
     def remove_item(
             self, *,
             item_id: str,
-            rm_mode: ApiModRmMode | type[Absent] = Absent,
+            rm_mode: ApiRmMode | type[Absent] = Absent,
     ) -> None:
         command = FitCtlItemRemoveCmd(
             item_id=item_id,
@@ -397,7 +408,7 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
             self, *,
             type_id: int,
             rack: Rack = Rack.high,
-            add_mode: ModAddMode | type[Absent | Default] = Default,
+            add_mode: AddMode | type[Absent | Default] = Default,
             state: ApiModuleState = ApiModuleState.offline,
             mutation: MutaAdd | type[Absent] = Absent,
             charge_type_id: int | type[Absent] = Absent,
@@ -407,7 +418,7 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
             effect_modes: dict[int | str, ApiEffMode] | type[Absent] = Absent,
     ) -> Item:
         if add_mode is Default:
-            add_mode = ModAddMode.equip()
+            add_mode = AddMode.equip()
         command = FitCtlModuleAddCmd(
             type_id=type_id,
             rack=rack,
@@ -426,7 +437,7 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
             self, *,
             item_id: str,
             type_id: int | type[Absent] = Absent,
-            move: ModMoveMode | type[Absent] = Absent,
+            move: MoveMode | type[Absent] = Absent,
             state: ApiModuleState | type[Absent] = Absent,
             mutation: MutaAdd | MutaChange | type[Absent] | None = Absent,
             charge_type_id: int | type[Absent] | None = Absent,
@@ -455,11 +466,15 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
     def add_rig(
             self, *,
             type_id: int,
+            add_mode: AddMode | type[Absent | Default] = Default,
             state: bool | type[Absent] = Absent,
             effect_modes: dict[int | str, ApiEffMode] | type[Absent] = Absent,
     ) -> Item:
+        if add_mode is Default:
+            add_mode = AddMode.equip()
         command = FitCtlRigAddCmd(
             type_id=type_id,
+            add_mode=add_mode,
             state=state,
             effect_modes=effect_modes)
         self._commands.append(command)
@@ -469,12 +484,14 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
             self, *,
             item_id: str,
             type_id: int | type[Absent] = Absent,
+            move: MoveMode | type[Absent] = Absent,
             state: bool | type[Absent] = Absent,
             effect_modes: dict[int | str, ApiEffMode] | type[Absent] = Absent,
     ) -> None:
         command = FitCtlRigChangeCmd(
             item_id=item_id,
             type_id=type_id,
+            move=move,
             state=state,
             effect_modes=effect_modes)
         self._commands.append(command)
@@ -483,11 +500,15 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
     def add_service(
             self, *,
             type_id: int,
+            add_mode: AddMode | type[Absent | Default] = Default,
             state: ApiServiceState = ApiServiceState.offline,
             effect_modes: dict[int | str, ApiEffMode] | type[Absent] = Absent,
     ) -> Item:
+        if add_mode is Default:
+            add_mode = AddMode.equip()
         command = FitCtlServiceAddCmd(
             type_id=type_id,
+            add_mode=add_mode,
             state=state,
             effect_modes=effect_modes)
         self._commands.append(command)
@@ -497,12 +518,14 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
             self, *,
             item_id: str,
             type_id: int | type[Absent] = Absent,
+            move: MoveMode | type[Absent] = Absent,
             state: ApiServiceState | type[Absent] = Absent,
             effect_modes: dict[int | str, ApiEffMode] | type[Absent] = Absent,
     ) -> None:
         command = FitCtlServiceChangeCmd(
             item_id=item_id,
             type_id=type_id,
+            move=move,
             state=state,
             effect_modes=effect_modes)
         self._commands.append(command)
@@ -667,23 +690,23 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
             self, *,
             fit_options: FitStatsOptions | type[Absent] = Absent,
             item_options: StatsOptions[ItemStatsOptions] | type[Absent] = Absent,
-    ) -> FitBatchStats:
+    ) -> FitStatsResp:
         command = FitStatsFitCmd(
             fit_options=fit_options,
             item_options=item_options)
         self._commands.append(command)
-        return self._make_stats(cls=FitBatchStats)
+        return self._make_stats(cls=FitStatsResp)
 
     def get_item_stats(
             self, *,
             item_id: str,
             item_options: ItemStatsOptions | type[Absent] = Absent,
-    ) -> ItemBatchStats:
+    ) -> ItemStatsResp:
         command = FitStatsItemCmd(
             item_id=item_id,
             item_options=item_options)
         self._commands.append(command)
-        return self._make_stats(cls=ItemBatchStats)
+        return self._make_stats(cls=ItemStatsResp)
 
     ################################################################################################
     # Validation
@@ -691,11 +714,11 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
     def validate_fit(
             self, *,
             options: ValOptions | type[Absent] = Absent,
-            info_mode: ApiValInfoMode | type[Absent] = Absent,
+            result_mode: ApiValResultMode | type[Absent] = Absent,
     ) -> FitValResult:
         command = FitValFitCmd(
             options=options,
-            info_mode=info_mode)
+            result_mode=result_mode)
         self._commands.append(command)
         return self._make_val_result(cls=FitValResult)
 
@@ -706,9 +729,23 @@ class FitCmdBatchCtx(BaseCmdBatchCtx):
             self, *,
             type_ids: list[int],
             val_options: ValOptions | type[Absent] = Absent,
-    ) -> list[int]:
+            ignore_current_fails: bool | type[Absent] = Absent,
+            max_count: int | type[Absent] = Absent,
+            state_add_module_max: ApiModuleState | type[Absent] = Absent,
+            state_add_drone: ApiMinionState | type[Absent] = Absent,
+            state_add_fighter: ApiMinionState | type[Absent] = Absent,
+            state_change_drone: ApiMinionState | type[Absent] = Absent,
+            state_change_fighter: ApiMinionState | type[Absent] = Absent,
+    ) -> dict[int, int]:
         command = FitTryItemsFitCmd(
             type_ids=type_ids,
-            val_options=val_options)
+            val_options=val_options,
+            ignore_current_fails=ignore_current_fails,
+            max_count=max_count,
+            state_add_module_max=state_add_module_max,
+            state_add_drone=state_add_drone,
+            state_add_fighter=state_add_fighter,
+            state_change_drone=state_change_drone,
+            state_change_fighter=state_change_fighter)
         self._commands.append(command)
         return self._make_try_items()

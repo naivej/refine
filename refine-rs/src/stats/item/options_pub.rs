@@ -1,10 +1,11 @@
 use crate::{
     CmdResps, FitId, FitIdBr, ItemId, ItemIdBr,
-    shared::BrResolveInfallible,
+    misc::BrResolveInfallible,
     stats::{
-        StatOptionCapBlcGen, StatOptionCapSimGen, StatOptionEhp, StatOptionErps, StatOptionExt, StatOptionIncomingJam,
-        StatOptionInt, StatOptionItemDmgGen, StatOptionItemMining, StatOptionItemOutCpsGen, StatOptionItemOutNpsGen,
-        StatOptionItemOutRpsGen, StatOptionJumpGen, StatOptionMass, StatOptionRps, item::ItemStatsOptionsResolved,
+        StatOptionCapDeltaGen, StatOptionCapSimGen, StatOptionEhp, StatOptionErps, StatOptionExt,
+        StatOptionIncomingJam, StatOptionInt, StatOptionItemDmgGen, StatOptionItemMining, StatOptionItemOutCpsGen,
+        StatOptionItemOutNpsGen, StatOptionItemOutRpsGen, StatOptionJumpGen, StatOptionMass, StatOptionRps,
+        item::ItemStatsOptionsResolved,
     },
 };
 
@@ -20,11 +21,6 @@ pub struct ItemStatsOptionsGen<F, I> {
     default: bool = false,
     overrides: Vec<ItemStatOption<F, I>> = Vec::new(),
 }
-impl<F, I> Default for ItemStatsOptionsGen<F, I> {
-    fn default() -> Self {
-        Self { .. }
-    }
-}
 
 #[derive(Clone)]
 enum ItemStatOption<F, I> {
@@ -34,6 +30,13 @@ enum ItemStatOption<F, I> {
     OutgoingNps(StatOptionInt<StatOptionItemOutNpsGen<I>>),
     OutgoingRps(StatOptionInt<StatOptionItemOutRpsGen<I>>),
     OutgoingCps(StatOptionInt<StatOptionItemOutCpsGen<I>>),
+    // Resources
+    CpuUse(bool),
+    PowergridUse(bool),
+    CalibrationUse(bool),
+    DroneBayUse(bool),
+    DroneBandwidthUse(bool),
+    FighterBayUse(bool),
     // Tank
     Resists(bool),
     Hp(bool),
@@ -44,7 +47,7 @@ enum ItemStatOption<F, I> {
     BreachResist(bool),
     // Cap
     CapAmount(bool),
-    CapBalance(StatOptionInt<StatOptionCapBlcGen<I>>),
+    CapDelta(StatOptionInt<StatOptionCapDeltaGen<I>>),
     CapSim(StatOptionInt<StatOptionCapSimGen<I>>),
     NeutResist(bool),
     // Sensors
@@ -78,9 +81,14 @@ enum ItemStatOption<F, I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<F, I> Default for ItemStatsOptionsGen<F, I> {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl<F, I> ItemStatsOptionsGen<F, I> {
     /// True to have all supported stats enabled by default, false to have them disabled.
-    pub fn new(default: bool) -> Self {
+    pub const fn new(default: bool) -> Self {
         Self { default, .. }
     }
     /// True to have all supported stats enabled by default, false to have them disabled.
@@ -108,6 +116,30 @@ impl<F, I> ItemStatsOptionsGen<F, I> {
     }
     pub fn with_outgoing_cps(mut self, option: StatOptionExt<StatOptionItemOutCpsGen<I>>) -> Self {
         self.overrides.push(ItemStatOption::OutgoingCps(option.into_internal()));
+        self
+    }
+    pub fn with_cpu_use(mut self, enabled: bool) -> Self {
+        self.overrides.push(ItemStatOption::CpuUse(enabled));
+        self
+    }
+    pub fn with_powergrid_use(mut self, enabled: bool) -> Self {
+        self.overrides.push(ItemStatOption::PowergridUse(enabled));
+        self
+    }
+    pub fn with_calibration_use(mut self, enabled: bool) -> Self {
+        self.overrides.push(ItemStatOption::CalibrationUse(enabled));
+        self
+    }
+    pub fn with_drone_bay_use(mut self, enabled: bool) -> Self {
+        self.overrides.push(ItemStatOption::DroneBayUse(enabled));
+        self
+    }
+    pub fn with_drone_bandwidth_use(mut self, enabled: bool) -> Self {
+        self.overrides.push(ItemStatOption::DroneBandwidthUse(enabled));
+        self
+    }
+    pub fn with_fighter_bay_use(mut self, enabled: bool) -> Self {
+        self.overrides.push(ItemStatOption::FighterBayUse(enabled));
         self
     }
     pub fn with_resists(mut self, enabled: bool) -> Self {
@@ -142,8 +174,8 @@ impl<F, I> ItemStatsOptionsGen<F, I> {
         self.overrides.push(ItemStatOption::CapAmount(enabled));
         self
     }
-    pub fn with_cap_balance(mut self, option: StatOptionExt<StatOptionCapBlcGen<I>>) -> Self {
-        self.overrides.push(ItemStatOption::CapBalance(option.into_internal()));
+    pub fn with_cap_delta(mut self, option: StatOptionExt<StatOptionCapDeltaGen<I>>) -> Self {
+        self.overrides.push(ItemStatOption::CapDelta(option.into_internal()));
         self
     }
     pub fn with_cap_sim(mut self, option: StatOptionExt<StatOptionCapSimGen<I>>) -> Self {
@@ -263,6 +295,13 @@ impl BrResolveInfallible for ItemStatsOptionsBr {
                 ItemStatOption::OutgoingNps(option) => ItemStatOption::OutgoingNps(option.br_resolve_stored(resps)),
                 ItemStatOption::OutgoingRps(option) => ItemStatOption::OutgoingRps(option.br_resolve_stored(resps)),
                 ItemStatOption::OutgoingCps(option) => ItemStatOption::OutgoingCps(option.br_resolve_stored(resps)),
+                // Resources
+                ItemStatOption::CpuUse(option) => ItemStatOption::CpuUse(option),
+                ItemStatOption::PowergridUse(option) => ItemStatOption::PowergridUse(option),
+                ItemStatOption::CalibrationUse(option) => ItemStatOption::CalibrationUse(option),
+                ItemStatOption::DroneBayUse(option) => ItemStatOption::DroneBayUse(option),
+                ItemStatOption::DroneBandwidthUse(option) => ItemStatOption::DroneBandwidthUse(option),
+                ItemStatOption::FighterBayUse(option) => ItemStatOption::FighterBayUse(option),
                 // Tank
                 ItemStatOption::Resists(option) => ItemStatOption::Resists(option),
                 ItemStatOption::Hp(option) => ItemStatOption::Hp(option),
@@ -273,7 +312,7 @@ impl BrResolveInfallible for ItemStatsOptionsBr {
                 ItemStatOption::BreachResist(option) => ItemStatOption::BreachResist(option),
                 // Cap
                 ItemStatOption::CapAmount(option) => ItemStatOption::CapAmount(option),
-                ItemStatOption::CapBalance(option) => ItemStatOption::CapBalance(option.br_resolve_stored(resps)),
+                ItemStatOption::CapDelta(option) => ItemStatOption::CapDelta(option.br_resolve_stored(resps)),
                 ItemStatOption::CapSim(option) => ItemStatOption::CapSim(option.br_resolve_stored(resps)),
                 ItemStatOption::NeutResist(option) => ItemStatOption::NeutResist(option),
                 // Sensors
@@ -325,6 +364,13 @@ impl ItemStatsOptions {
                 ItemStatOption::OutgoingNps(option) => resolved.outgoing_nps = option.into_resolved(),
                 ItemStatOption::OutgoingRps(option) => resolved.outgoing_rps = option.into_resolved(),
                 ItemStatOption::OutgoingCps(option) => resolved.outgoing_cps = option.into_resolved(),
+                // Resources
+                ItemStatOption::CpuUse(option) => resolved.cpu_use = option,
+                ItemStatOption::PowergridUse(option) => resolved.powergrid_use = option,
+                ItemStatOption::CalibrationUse(option) => resolved.calibration_use = option,
+                ItemStatOption::DroneBayUse(option) => resolved.drone_bay_use = option,
+                ItemStatOption::DroneBandwidthUse(option) => resolved.drone_bandwidth_use = option,
+                ItemStatOption::FighterBayUse(option) => resolved.fighter_bay_use = option,
                 // Tank
                 ItemStatOption::Resists(option) => resolved.resists = option,
                 ItemStatOption::Hp(option) => resolved.hp = option,
@@ -335,7 +381,7 @@ impl ItemStatsOptions {
                 ItemStatOption::BreachResist(option) => resolved.breach_resist = option,
                 // Cap
                 ItemStatOption::CapAmount(option) => resolved.cap_amount = option,
-                ItemStatOption::CapBalance(option) => resolved.cap_balance = option.into_resolved(),
+                ItemStatOption::CapDelta(option) => resolved.cap_delta = option.into_resolved(),
                 ItemStatOption::CapSim(option) => resolved.cap_sim = option.into_resolved(),
                 ItemStatOption::NeutResist(option) => resolved.neut_resist = option,
                 // Sensors
@@ -411,6 +457,13 @@ mod custom_serde {
         OutgoingNps,
         OutgoingRps,
         OutgoingCps,
+        // Resources
+        CpuUse,
+        PowergridUse,
+        CalibrationUse,
+        DroneBayUse,
+        DroneBandwidthUse,
+        FighterBayUse,
         // Tank
         Resists,
         Hp,
@@ -421,7 +474,7 @@ mod custom_serde {
         BreachResist,
         // Cap
         CapAmount,
-        CapBalance,
+        CapDelta,
         CapSim,
         NeutResist,
         // Sensors
@@ -491,6 +544,25 @@ mod custom_serde {
                     Key::OutgoingCps => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::OutgoingCps));
                     }
+                    // Resources
+                    Key::CpuUse => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::CpuUse));
+                    }
+                    Key::PowergridUse => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::PowergridUse));
+                    }
+                    Key::CalibrationUse => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::CalibrationUse));
+                    }
+                    Key::DroneBayUse => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::DroneBayUse));
+                    }
+                    Key::DroneBandwidthUse => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::DroneBandwidthUse));
+                    }
+                    Key::FighterBayUse => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::FighterBayUse));
+                    }
                     // Tank
                     Key::Resists => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::Resists));
@@ -517,8 +589,8 @@ mod custom_serde {
                     Key::CapAmount => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::CapAmount));
                     }
-                    Key::CapBalance => {
-                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::CapBalance));
+                    Key::CapDelta => {
+                        overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::CapDelta));
                     }
                     Key::CapSim => {
                         overrides.extend(map.next_value::<Option<_>>()?.map(ItemStatOption::CapSim));

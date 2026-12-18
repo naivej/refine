@@ -22,7 +22,7 @@ pub(crate) enum UndoStep {
     FitAdded(UFitId),
     FitRemoved(UFitId),
     FitFleet(UFitId, Option<UFleetId>),
-    FitRahIncomingDps(UFitId),
+    FitReactiveIncomingDps(UFitId),
     FitSecStatus(UFitId, FitSecStatus),
     // Item - general
     ItemEffectMode(UItemId, AEffectId, EffectMode),
@@ -95,13 +95,15 @@ pub(crate) enum UndoStep {
     ProjEffectState(UItemId, bool),
     ProjEffectType(UItemId, AItemId),
     // Item - rig
-    RigAdded(UItemId),
-    RigRemoved(UItemId),
+    RigAdded(UItemId, RemoveMode),
+    RigRemoved(UItemId, RemoveMode),
+    RigMoved(UItemId, MoveMode),
     RigState(UItemId, bool),
     RigType(UItemId, AItemId),
     // Item - service
-    ServiceAdded(UItemId),
-    ServiceRemoved(UItemId),
+    ServiceAdded(UItemId, RemoveMode),
+    ServiceRemoved(UItemId, RemoveMode),
+    ServiceMoved(UItemId, MoveMode),
     ServiceState(UItemId, ServiceState),
     ServiceType(UItemId, AItemId),
     // Item - ship

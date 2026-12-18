@@ -1,6 +1,6 @@
 use crate::{
     CmdResps, ItemId, ItemIdBr,
-    shared::BrResolveInfallible,
+    misc::BrResolveInfallible,
     stats::{
         StatOptionExt, StatOptionFitDmgGen, StatOptionFitMining, StatOptionFitOutCpsGen, StatOptionFitOutNpsGen,
         StatOptionFitOutRpsGen, StatOptionInt, StatOptionMass, fleet::FleetStatsOptionsResolved,
@@ -19,11 +19,6 @@ pub struct FleetStatsOptionsGen<I> {
     default: bool = false,
     overrides: Vec<FleetStatOption<I>> = Vec::new(),
 }
-impl<I> Default for FleetStatsOptionsGen<I> {
-    fn default() -> Self {
-        Self { .. }
-    }
-}
 
 #[derive(Clone)]
 enum FleetStatOption<I> {
@@ -38,9 +33,14 @@ enum FleetStatOption<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl<I> Default for FleetStatsOptionsGen<I> {
+    fn default() -> Self {
+        Self { .. }
+    }
+}
 impl<I> FleetStatsOptionsGen<I> {
     /// True to have all supported stats enabled by default, false to have them disabled.
-    pub fn new(default: bool) -> Self {
+    pub const fn new(default: bool) -> Self {
         Self { default, .. }
     }
     /// True to have all supported stats enabled by default, false to have them disabled.

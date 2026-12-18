@@ -1,11 +1,12 @@
 use crate::{
-    ChangedItemIdsResp, CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId,
-    ctl::core::shared::EffectModes, err::BrResolveError,
+    CmdResps, EffectId, EffectMode, FitId, FitIdBr, ItemId, ItemIdBr, ItemTypeId,
+    ctl::{ChangedItemIdsResp, core::shared::EffectModes},
+    err::BrResolveError,
 };
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct StanceChangeCmd {
     type_id: Option<ItemTypeId>,
     state: Option<bool>,
@@ -64,15 +65,24 @@ pub struct StanceChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for StanceChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl StanceChangeCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
+    pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
         self
     }
-    pub fn with_state(mut self, state: bool) -> Self {
+    pub const fn with_state(mut self, state: bool) -> Self {
         self.state = Some(state);
         self
     }
@@ -86,19 +96,25 @@ impl StanceChangeCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl StanceChangeCmd {
-    pub(in crate::ctl) fn into_ctx_via_fit(self, fit_id: FitId) -> StanceChangeCmdCtxAny {
+    pub(in crate::ctl) const fn into_ctx_via_fit(self, fit_id: FitId) -> StanceChangeCmdCtxAny {
         StanceChangeCmdCtxAny::Fit(StanceChangeCmdCtxFit { fit_id, core: self })
     }
-    pub(in crate::ctl) fn into_ctx_via_item(self, item_id: ItemId) -> StanceChangeCmdCtxAny {
+    pub(in crate::ctl) const fn into_ctx_via_item(self, item_id: ItemId) -> StanceChangeCmdCtxAny {
         StanceChangeCmdCtxAny::Item(StanceChangeCmdCtxItem { item_id, core: self })
     }
-    pub(in crate::ctl) fn into_ctx_br_via_fit(self, fit_id: impl Into<FitIdBr>) -> StanceChangeCmdCtxAnyBr {
+    pub(in crate::ctl) const fn into_ctx_br_via_fit(
+        self,
+        fit_id: impl [const] Into<FitIdBr>,
+    ) -> StanceChangeCmdCtxAnyBr {
         StanceChangeCmdCtxAnyBr::Fit(StanceChangeCmdCtxFitBr {
             fit_id: fit_id.into(),
             core: self,
         })
     }
-    pub(in crate::ctl) fn into_ctx_br_via_item(self, item_id: impl Into<ItemIdBr>) -> StanceChangeCmdCtxAnyBr {
+    pub(in crate::ctl) const fn into_ctx_br_via_item(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> StanceChangeCmdCtxAnyBr {
         StanceChangeCmdCtxAnyBr::Item(StanceChangeCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -181,7 +197,7 @@ pub enum FitStanceChangeError {
 #[derive(thiserror::Error, Debug)]
 pub enum ItemStanceChangeError {
     #[error(transparent)]
-    ItemIsNotStance(#[from] rc::err::ItemKindMatchError),
+    ItemIsNotStance(#[from] crate::err::core::ItemKindMatchError),
 }
 
 impl StanceChangeCmdCtxAny {
@@ -209,7 +225,7 @@ impl StanceChangeCmdCtxFit {
 #[derive(thiserror::Error, Debug)]
 pub enum FitGetStanceChangeError {
     #[error(transparent)]
-    FitGet(#[from] rc::err::FitGetError),
+    FitGet(#[from] crate::err::core::FitGetError),
     #[error("fit {0} has no stance set")]
     FitNoStance(FitId),
 }
@@ -233,5 +249,5 @@ impl StanceChangeCmdCtxItem {
 #[derive(thiserror::Error, Debug)]
 pub enum ItemGetStanceChangeError {
     #[error(transparent)]
-    ItemGet(#[from] rc::err::StanceGetError),
+    ItemGet(#[from] crate::err::core::StanceGetError),
 }

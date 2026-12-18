@@ -1,6 +1,6 @@
 //! Regression for Pyfa Remote Repairs graph range rounding.
 use refine_core::{
-    AddMode, ItemCommon, ItemTypeId, ModRack, ModuleState, PValue, SolOwned, Src,
+    AddMode, ItemCommon, ItemTypeId, ModuleRack, ModuleState, PValue, SolOwned, Src,
     ed::{
         EAttr, EAttrId, EData, EEffect, EEffectCatId, EEffectId, EFloat, EItem, EItemAttr, EItemCatId, EItemEffect,
         EItemGroup, EItemGrpId, EItemId, EveDataHandlerCore, err::EveDataHandlerError,
@@ -97,7 +97,7 @@ fn pyfa_graph_rounds_native_falloff_before_aggregating_each_source() {
     emitter.set_ship(ItemTypeId::from_i32(1001), None, None);
     let mut module = emitter
         .add_module(
-            ModRack::High,
+            ModuleRack::High,
             AddMode::Equip,
             ItemTypeId::from_i32(1002),
             ModuleState::Active,

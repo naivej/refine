@@ -2,10 +2,10 @@
 pub use crate::{
     api::{FitStats, FleetStats, ItemStats, ItemStatsCommon, SolStats, StatCtlAffectors, SwitchedItemStats},
     svc::vast::{
-        StatCapBlcNosfs, StatCapBlcRegen, StatCapBlcSrcKinds, StatCapSim, StatCapSimPyfa, StatCapSimPyfaError,
+        StatCapDeltaNosfs, StatCapDeltaRegen, StatCapDeltaSrcKinds, StatCapSim, StatCapSimPyfa, StatCapSimPyfaError,
         StatCapSimStagger, StatCapSimTraceRequest, StatCritOptions, StatDmg, StatDmgApplied, StatDmgEntry,
         StatDmgEntryApplied, StatDmgEntryBreacher, StatDmgItemKinds, StatEhp, StatEhpLayer, StatErps, StatErpsLayer,
-        StatErpsLayerRegen, StatFighterBayVolume, StatHp, StatHpLayer, StatInJam, StatItemChargeOptions, StatJump,
+        StatErpsLayerRegen, StatFighterBay, StatHp, StatHpLayer, StatInJam, StatItemChargeOptions, StatJump,
         StatJumpConduit, StatJumpPassenger, StatJumpPortal, StatJumpRange, StatJumpSelf, StatMining, StatMiningEntry,
         StatMiningItemKinds, StatMiningResourceKind, StatNeutItemKinds, StatOutRepItemKinds, StatOutReps, StatResists,
         StatResistsLayer, StatResource, StatRps, StatRpsLayer, StatRpsLayerRegen, StatSensors, StatSensorsKind,

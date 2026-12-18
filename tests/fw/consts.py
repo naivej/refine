@@ -197,6 +197,7 @@ class EveEffect(IntEnum):
     micro_jump_portal_drive_capital = 12126
     dot_missile_launching = 12174
     mod_bonus_integrated_sensor_array = 12597
+    adaptive_shield_hardener = 13096
 
 
 @unique
@@ -452,6 +453,7 @@ class EveAttr(IntEnum):
     low_slot_modifier = 1376
     fits_to_ship_type = 1380
     armor_max_dmg_resonance = 1527
+    shield_max_dmg_resonance = 1528
     max_group_fitted = 1544
     rig_size = 1547
     allowed_drone_group1 = 1782
@@ -652,6 +654,25 @@ class ApiItemKind(StrEnum):
 
 
 @unique
+class ApiDetectedItemKind(StrEnum):
+    booster = 'booster'
+    character = 'character'
+    charge = 'charge'
+    drone = 'drone'
+    fighter = 'fighter'
+    implant = 'implant'
+    module_high = 'module_high'
+    module_mid = 'module_mid'
+    module_low = 'module_low'
+    rig = 'rig'
+    service = 'service'
+    ship = 'ship'
+    skill = 'skill'
+    stance = 'stance'
+    subsystem = 'subsystem'
+
+
+@unique
 class ApiModuleState(StrEnum):
     disabled = 'disabled'
     offline = 'offline'
@@ -707,7 +728,7 @@ class ApiModOp(StrEnum):
 
 
 @unique
-class ApiModRmMode(StrEnum):
+class ApiRmMode(StrEnum):
     remove = 'remove'
     free = 'free'
 
@@ -742,25 +763,6 @@ class ApiRearmMinion(StrEnum):
 class ApiNpcProp(StrEnum):
     cruise = 'cruise'
     chase = 'chase'
-
-
-@unique
-class ApiValItemType(StrEnum):
-    booster = 'booster'
-    character = 'character'
-    charge = 'charge'
-    drone = 'drone'
-    fighter = 'fighter'
-    implant = 'implant'
-    module_high = 'module_high'
-    module_mid = 'module_mid'
-    module_low = 'module_low'
-    rig = 'rig'
-    service = 'service'
-    ship = 'ship'
-    skill = 'skill'
-    stance = 'stance'
-    subsystem = 'subsystem'
 
 
 @unique
@@ -835,7 +837,7 @@ class ApiItemInfoMode(StrEnum):
 
 
 @unique
-class ApiValInfoMode(StrEnum):
+class ApiValResultMode(StrEnum):
     simple = 'simple'
     detailed = 'detailed'
 

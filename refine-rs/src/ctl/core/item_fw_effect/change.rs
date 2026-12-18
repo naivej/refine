@@ -1,11 +1,12 @@
 use crate::{
-    ChangedItemIdsResp, CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, ctl::core::shared::EffectModes,
+    CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId,
+    ctl::{ChangedItemIdsResp, core::shared::EffectModes},
     err::BrResolveError,
 };
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct FwEffectChangeCmd {
     type_id: Option<ItemTypeId>,
     state: Option<bool>,
@@ -32,15 +33,24 @@ pub struct FwEffectChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for FwEffectChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl FwEffectChangeCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
+    pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
         self
     }
-    pub fn with_state(mut self, state: bool) -> Self {
+    pub const fn with_state(mut self, state: bool) -> Self {
         self.state = Some(state);
         self
     }
@@ -54,10 +64,13 @@ impl FwEffectChangeCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl FwEffectChangeCmd {
-    pub(in crate::ctl) fn into_ctx_item(self, item_id: ItemId) -> FwEffectChangeCmdCtxItem {
+    pub(in crate::ctl) const fn into_ctx_item(self, item_id: ItemId) -> FwEffectChangeCmdCtxItem {
         FwEffectChangeCmdCtxItem { item_id, core: self }
     }
-    pub(in crate::ctl) fn into_ctx_item_br(self, item_id: impl Into<ItemIdBr>) -> FwEffectChangeCmdCtxItemBr {
+    pub(in crate::ctl) const fn into_ctx_item_br(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> FwEffectChangeCmdCtxItemBr {
         FwEffectChangeCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -101,7 +114,7 @@ impl FwEffectChangeCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum FwEffectChangeError {
     #[error(transparent)]
-    ItemIsNotFwEffect(#[from] rc::err::ItemKindMatchError),
+    ItemIsNotFwEffect(#[from] crate::err::core::ItemKindMatchError),
 }
 
 impl FwEffectChangeCmdCtxItem {
@@ -125,15 +138,15 @@ impl FwEffectChangeCmdCtxItem {
     }
 }
 
-pub type ItemGetFwEffectChangeError = GenItemGetFwEffectChangeError<rc::err::ItemGetError>;
-pub type FitItemGetFwEffectChangeError = GenItemGetFwEffectChangeError<rc::err::FitItemGetError>;
+pub type ItemGetFwEffectChangeError = GenItemGetFwEffectChangeError<crate::err::core::ItemGetError>;
+pub type FitItemGetFwEffectChangeError = GenItemGetFwEffectChangeError<crate::err::core::FitItemGetError>;
 
 #[derive(thiserror::Error, Debug)]
 pub enum GenItemGetFwEffectChangeError<E> {
     #[error(transparent)]
     ItemGet(E),
     #[error(transparent)]
-    ItemIsNotFwEffect(rc::err::ItemKindMatchError),
+    ItemIsNotFwEffect(crate::err::core::ItemKindMatchError),
 }
 impl<E> From<FwEffectChangeError> for GenItemGetFwEffectChangeError<E> {
     fn from(err: FwEffectChangeError) -> Self {

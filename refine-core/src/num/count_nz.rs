@@ -9,8 +9,8 @@ use crate::{PValue, Value, util::round_f64_to_u32};
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd, derive_more::Display)]
 pub struct CountNz(NonZeroU32);
 impl CountNz {
-    pub fn from_u32_checked(count: u32) -> Result<Self, CountNzError> {
-        match (Self::MIN.into_u32()..=Self::MAX.into_u32()).contains(&count) {
+    pub const fn from_u32_checked(count: u32) -> Result<Self, CountNzError> {
+        match count >= Self::MIN.into_u32() && count <= Self::MAX.into_u32() {
             true => Ok(Self::from_u32_clamped(count)),
             false => Err(CountNzError),
         }
@@ -24,8 +24,14 @@ impl CountNz {
     pub const fn from_i64_clamped(count: i64) -> Self {
         Self::from_u32_clamped(count.saturating_cast())
     }
+    pub const fn from_usize_clamped(count: usize) -> Self {
+        Self::from_u32_clamped(count.saturating_cast())
+    }
     pub const fn into_u32(self) -> u32 {
         self.0.get()
+    }
+    pub const fn into_usize(self) -> usize {
+        self.0.get() as usize
     }
 }
 #[derive(Debug, thiserror::Error)]

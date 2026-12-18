@@ -1,4 +1,4 @@
-use crate::{AttrId, EveAttrId, Fit, ItemCommon, Lender, ModRack, Module, ModuleState};
+use crate::{AttrId, EveAttrId, Fit, ItemCommon, Lender, Module, ModuleRack, ModuleState};
 
 const HP: i32 = 9;
 const LOW_SLOTS: i32 = 12;
@@ -132,9 +132,9 @@ impl Module<'_> {
         let attenuation = fitted_attr(
             &mut ship,
             match rack {
-                ModRack::High => HIGH_HEAT_ATTENUATION,
-                ModRack::Mid => MID_HEAT_ATTENUATION,
-                ModRack::Low => LOW_HEAT_ATTENUATION,
+                ModuleRack::High => HIGH_HEAT_ATTENUATION,
+                ModuleRack::Mid => MID_HEAT_ATTENUATION,
+                ModuleRack::Low => LOW_HEAT_ATTENUATION,
             },
         )
         .unwrap_or(0.25);
@@ -142,7 +142,7 @@ impl Module<'_> {
         let mut online_slots = 0;
         let mut absorption = 0.0;
         let mut neighbor_attenuations = Vec::new();
-        for fitted_rack in [ModRack::High, ModRack::Mid, ModRack::Low] {
+        for fitted_rack in [ModuleRack::High, ModuleRack::Mid, ModuleRack::Low] {
             let mut modules = fit.iter_modules(fitted_rack);
             while let Some(mut module) = modules.next() {
                 let state = module.get_state();

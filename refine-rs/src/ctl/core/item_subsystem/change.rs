@@ -1,11 +1,12 @@
 use crate::{
-    ChangedItemIdsResp, CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId, ctl::core::shared::EffectModes,
+    CmdResps, EffectId, EffectMode, ItemId, ItemIdBr, ItemTypeId,
+    ctl::{ChangedItemIdsResp, core::shared::EffectModes},
     err::BrResolveError,
 };
 
 // Core commands
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct SubsystemChangeCmd {
     type_id: Option<ItemTypeId>,
     state: Option<bool>,
@@ -32,15 +33,24 @@ pub struct SubsystemChangeCmdCtxItemGen<I> {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Construction
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+const impl Default for SubsystemChangeCmd {
+    fn default() -> Self {
+        Self {
+            type_id: Default::default(),
+            state: Default::default(),
+            effect_modes: Default::default(),
+        }
+    }
+}
 impl SubsystemChangeCmd {
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::default()
     }
-    pub fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
+    pub const fn with_type_id(mut self, type_id: ItemTypeId) -> Self {
         self.type_id = Some(type_id);
         self
     }
-    pub fn with_state(mut self, state: bool) -> Self {
+    pub const fn with_state(mut self, state: bool) -> Self {
         self.state = Some(state);
         self
     }
@@ -54,10 +64,13 @@ impl SubsystemChangeCmd {
 // Conversions
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 impl SubsystemChangeCmd {
-    pub(in crate::ctl) fn into_ctx_item(self, item_id: ItemId) -> SubsystemChangeCmdCtxItem {
+    pub(in crate::ctl) const fn into_ctx_item(self, item_id: ItemId) -> SubsystemChangeCmdCtxItem {
         SubsystemChangeCmdCtxItem { item_id, core: self }
     }
-    pub(in crate::ctl) fn into_ctx_item_br(self, item_id: impl Into<ItemIdBr>) -> SubsystemChangeCmdCtxItemBr {
+    pub(in crate::ctl) const fn into_ctx_item_br(
+        self,
+        item_id: impl [const] Into<ItemIdBr>,
+    ) -> SubsystemChangeCmdCtxItemBr {
         SubsystemChangeCmdCtxItemBr {
             item_id: item_id.into(),
             core: self,
@@ -101,7 +114,7 @@ impl SubsystemChangeCmd {
 #[derive(thiserror::Error, Debug)]
 pub enum SubsystemChangeError {
     #[error(transparent)]
-    ItemIsNotSubsystem(#[from] rc::err::ItemKindMatchError),
+    ItemIsNotSubsystem(#[from] crate::err::core::ItemKindMatchError),
 }
 
 impl SubsystemChangeCmdCtxItem {
@@ -125,15 +138,15 @@ impl SubsystemChangeCmdCtxItem {
     }
 }
 
-pub type ItemGetSubsystemChangeError = GenItemGetSubsystemChangeError<rc::err::ItemGetError>;
-pub type FitItemGetSubsystemChangeError = GenItemGetSubsystemChangeError<rc::err::FitItemGetError>;
+pub type ItemGetSubsystemChangeError = GenItemGetSubsystemChangeError<crate::err::core::ItemGetError>;
+pub type FitItemGetSubsystemChangeError = GenItemGetSubsystemChangeError<crate::err::core::FitItemGetError>;
 
 #[derive(thiserror::Error, Debug)]
 pub enum GenItemGetSubsystemChangeError<E> {
     #[error(transparent)]
     ItemGet(E),
     #[error(transparent)]
-    ItemIsNotSubsystem(rc::err::ItemKindMatchError),
+    ItemIsNotSubsystem(crate::err::core::ItemKindMatchError),
 }
 impl<E> From<SubsystemChangeError> for GenItemGetSubsystemChangeError<E> {
     fn from(err: SubsystemChangeError) -> Self {
